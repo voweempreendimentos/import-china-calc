@@ -1,1 +1,1 @@
-{"root":["./src/App.tsx","./src/SupplierPanel.tsx","./src/calc.test.ts","./src/calc.ts","./src/main.tsx","./src/presets.ts","./src/suppliers.test.ts","./src/suppliers.ts"],"version":"5.9.3"}
+{"root":["./src/App.tsx","./src/MissionPanel.tsx","./src/SupplierPanel.tsx","./src/calc.test.ts","./src/calc.ts","./src/main.tsx","./src/mission.test.ts","./src/mission.ts","./src/presets.ts","./src/suppliers.test.ts","./src/suppliers.ts"],"version":"5.9.3"}
