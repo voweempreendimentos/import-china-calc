@@ -64,7 +64,7 @@ export default function MissionPanel() {
         <div className="card">
           <h2>Preço sugerido ({pkgLabels[pkg]})</h2>
           <div className="big">{brl(price.total)}</div>
-          <table>
+          <table className="responsive">
             <tbody>
               <tr><td>Custo direto</td><td className="v">{brl(price.direct)}</td></tr>
               <tr><td>Reserva de câmbio</td><td className="v">{brl(price.reserve)}</td></tr>
@@ -77,7 +77,7 @@ export default function MissionPanel() {
 
         <div className="card" style={{ gridColumn: "1 / -1" }}>
           <h2>Custos por item (por participante)</h2>
-          <table>
+          <table className="responsive">
             <thead>
               <tr><td>Item</td><td className="v">Econômico</td><td className="v">Base</td><td className="v">Alto</td></tr>
             </thead>
@@ -96,7 +96,7 @@ export default function MissionPanel() {
 
         <div className="card" style={{ gridColumn: "1 / -1" }}>
           <h2>Resultado por número de participantes (pacote escolhido, cenário {scenLabels[p.scenario]})</h2>
-          <table>
+          <table className="responsive">
             <thead><tr><td>Participantes</td><td className="v">Taxas EITC</td><td className="v">Custos fixos</td><td className="v">Resultado</td></tr></thead>
             <tbody>
               {[4, 6, 8, 10, 12].map((n) => (

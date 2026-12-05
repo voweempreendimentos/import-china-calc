@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { downloadFile, matchesQuery, toCsv } from "./utils";
 import { analyzeFunnel, emptyCounts, salesStages, unitsToRecover, type FunnelPeriod, type StageKey } from "./salesFunnel";
 
 const KEY = "import-calc-funnel";
@@ -18,7 +19,16 @@ const newPeriod = (): FunnelPeriod => ({
 export default function SalesFunnelPanel() {
   const [periods, setPeriods] = useState<FunnelPeriod[]>(load);
   const [selId, setSelId] = useState<string | null>(null);
+  const [q, setQ] = useState("");
   useEffect(() => save(periods), [periods]);
+
+  const exportCsv = () => {
+    const rows = periods.map((p) => {
+      const r = analyzeFunnel(p);
+      return [p.label, p.productRef ?? "", p.counts.visitas, p.counts.interesse, p.counts.carrinho, p.counts.pedido, p.counts.pago, p.counts.entregue, r.overallPct?.toFixed(2) ?? "", r.revenueBrl.toFixed(2), r.profitBrl.toFixed(2), p.investmentBrl, r.netProfitBrl.toFixed(2)];
+    });
+    downloadFile("funil.csv", toCsv(["Período", "Produto", "Visitas", "Interesse", "Carrinho", "Pedido", "Pago", "Entregue", "Conversão total %", "Receita", "Lucro bruto", "Investimento", "Lucro líquido"], rows));
+  };
 
   const sel = periods.find((p) => p.id === selId) ?? null;
   const update = (patch: Partial<FunnelPeriod>) => setPeriods((ps) => ps.map((p) => (p.id === selId ? { ...p, ...patch } : p)));
@@ -37,12 +47,14 @@ export default function SalesFunnelPanel() {
       {!sel && (
         <div className="card">
           <h2>Períodos ({periods.length})</h2>
-          <button onClick={() => { const p = newPeriod(); setPeriods((ps) => [...ps, p]); setSelId(p.id); }}>+ Novo período</button>
+          <button onClick={() => { const p = newPeriod(); setPeriods((ps) => [...ps, p]); setSelId(p.id); }}>+ Novo período</button>{" "}
+          <button onClick={exportCsv} disabled={periods.length === 0}>Exportar CSV</button>
+          <input placeholder="Buscar por período ou produto" value={q} onChange={(e) => setQ(e.target.value)} style={{ marginTop: 12 }} />
           {totals.length > 0 && (
-            <table style={{ marginTop: 12 }}>
+            <table className="responsive" style={{ marginTop: 12 }}>
               <thead><tr><td>Período</td><td className="v">Visitas</td><td className="v">Entregues</td><td className="v">Conv. total</td><td className="v">Lucro líquido</td></tr></thead>
               <tbody>
-                {totals.map(({ p, r }) => (
+                {totals.filter(({ p }) => matchesQuery(q, [p.label, p.productRef])).map(({ p, r }) => (
                   <tr key={p.id}>
                     <td><button className="link" onClick={() => setSelId(p.id)}>{p.label || "(sem nome)"}</button></td>
                     <td className="v">{p.counts.visitas}</td>
@@ -67,6 +79,7 @@ export default function SalesFunnelPanel() {
               <button className="link" onClick={() => setSelId(null)}>← voltar</button>
               <h2>{sel.label || "Novo período"}</h2>
               <label>Nome do período<input value={sel.label} onChange={(e) => update({ label: e.target.value })} /></label>
+              <label>Produto (para ligar ao estoque do processo, mesmo nome)<input value={sel.productRef ?? ""} onChange={(e) => update({ productRef: e.target.value })} /></label>
               <h3>Quantidade por etapa</h3>
               {salesStages.map((s) => (
                 <label key={s.key}>{s.label}
@@ -96,7 +109,7 @@ export default function SalesFunnelPanel() {
               <p className="warn">Maior perda: {r.bottleneck ? `${r.bottleneck.label} (${pct(r.bottleneck.fromPrev)} de conversão)` : "sem dados suficientes"}</p>
 
               <h2 style={{ marginTop: 16 }}>Resultado do período</h2>
-              <table>
+              <table className="responsive">
                 <tbody>
                   <tr><td>Pedidos feitos</td><td className="v">{r.orders}</td></tr>
                   <tr><td>Receita (entregues)</td><td className="v">{brl(r.revenueBrl)}</td></tr>

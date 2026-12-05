@@ -20,6 +20,7 @@ export interface FunnelPeriod {
   profitPerUnitBrl: number; // lucro por unidade (da pesquisa de produtos)
   unitsPerOrder: number;
   investmentBrl: number;    // investimento em mídia/anúncios no período
+  productRef?: string;      // nome do produto, para ligar ao estoque do processo
 }
 
 export function emptyCounts(): StageCounts {

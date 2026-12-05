@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { downloadFile, matchesQuery, toCsv } from "./utils";
 import {
   checklistItems, newSupplier, canApprove, pendingChecks,
   type Supplier, type SupplierStatus, type SupplierType, type PaymentTerm, type Quote, type Incoterm,
@@ -23,8 +24,14 @@ function save(list: Supplier[]) {
 export default function SupplierPanel() {
   const [list, setList] = useState<Supplier[]>(load);
   const [selId, setSelId] = useState<string | null>(null);
+  const [q, setQ] = useState("");
 
   useEffect(() => save(list), [list]);
+
+  const exportCsv = () => {
+    const rows = list.map((x) => [x.tradeName, x.legalName, x.type, x.city, x.province, x.status, x.products, x.certifications, x.quotes.length, x.quotes[x.quotes.length - 1]?.unitPriceUsd ?? "", x.quotes[x.quotes.length - 1]?.moq ?? "", x.quotes[x.quotes.length - 1]?.incoterm ?? ""]);
+    downloadFile("fornecedores.csv", toCsv(["Nome", "Razão social", "Tipo", "Cidade", "Província", "Status", "Produtos", "Certificações", "Nº cotações", "Último preço USD", "Último MOQ", "Último incoterm"], rows));
+  };
 
   const sel = list.find((s) => s.id === selId) ?? null;
   const update = (patch: Partial<Supplier>) =>
@@ -45,10 +52,12 @@ export default function SupplierPanel() {
     return (
       <div className="card">
         <h2>Fornecedores ({list.length})</h2>
-        <button onClick={add}>+ Novo fornecedor</button>
+        <button onClick={add}>+ Novo fornecedor</button>{" "}
+        <button onClick={exportCsv} disabled={list.length === 0}>Exportar CSV</button>
+        <input placeholder="Buscar por nome, produto, cidade ou status" value={q} onChange={(e) => setQ(e.target.value)} style={{ marginTop: 12 }} />
         {list.length === 0 && <p className="muted">Nenhum fornecedor cadastrado.</p>}
         <ul className="list">
-          {list.map((s) => (
+          {list.filter((s) => matchesQuery(q, [s.tradeName, s.legalName, s.products, s.city, s.province, s.status, s.type])).map((s) => (
             <li key={s.id}>
               <button className="link" onClick={() => setSelId(s.id)}>
                 {s.tradeName || s.legalName || "(sem nome)"}
@@ -146,7 +155,10 @@ export default function SupplierPanel() {
       ))}
 
       <h3>Status</h3>
-      <select value={sel.status} onChange={(e) => update({ status: e.target.value as SupplierStatus })}>
+      <select value={sel.status} onChange={(e) => {
+        const v = e.target.value as SupplierStatus;
+        if (v !== sel.status) update({ status: v, history: [...sel.history, { date: new Date().toISOString().slice(0, 10), note: `Status: ${sel.status} → ${v}` }] });
+      }}>
         <option value="prospectado">Prospectado</option>
         <option value="cotado">Cotado</option>
         <option value="amostra">Amostra em teste</option>
@@ -158,6 +170,12 @@ export default function SupplierPanel() {
       )}
 
       <Text label="Notas" value={sel.notes} onChange={(v) => update({ notes: v })} />
+
+      <h3>Histórico</h3>
+      {sel.history.length === 0 && <p className="muted">Nenhuma alteração de status registrada.</p>}
+      <ul className="list">
+        {[...sel.history].reverse().map((h, i) => <li key={i}><b>{h.date}</b> · {h.note}</li>)}
+      </ul>
 
       <p><button className="danger" onClick={() => remove(sel.id)}>Excluir fornecedor</button></p>
     </div>

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { downloadFile, matchesQuery, toCsv } from "./utils";
 import {
   canContact, conversionPct, countByStage, dueFollowUps, newLead, parseLeadLines, stages,
   type Consent, type Lead, type LeadStage,
@@ -19,6 +20,33 @@ export default function ProspectPanel() {
   const [selId, setSelId] = useState<string | null>(null);
   const [filter, setFilter] = useState<LeadStage | "todos">("todos");
   const [importText, setImportText] = useState("");
+  const [q, setQ] = useState("");
+  const [notifyState, setNotifyState] = useState<string>(typeof Notification !== "undefined" ? Notification.permission : "unsupported");
+
+  // Lembrete do navegador, uma vez por dia, se houver follow-up vencido e permissão concedida.
+  useEffect(() => {
+    try {
+      if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
+      const key = "import-calc-notified-" + today();
+      if (localStorage.getItem(key)) return;
+      const due = dueFollowUps(load(), today());
+      if (due.length > 0) {
+        new Notification("Follow-ups de hoje", { body: `${due.length} lead(s) para contatar hoje.` });
+        localStorage.setItem(key, "1");
+      }
+    } catch { /* navegador sem suporte */ }
+  }, []);
+
+  const enableNotifications = async () => {
+    if (typeof Notification === "undefined") return;
+    const r = await Notification.requestPermission();
+    setNotifyState(r);
+  };
+
+  const exportCsv = () => {
+    const rows = leads.map((l) => [l.name, l.company, l.segment, l.city, l.state, l.phone, l.email, l.source, l.consent, stages.find((x) => x.key === l.stage)?.label ?? l.stage, l.nextDate, l.interactions.length]);
+    downloadFile("leads.csv", toCsv(["Nome", "Empresa", "Segmento", "Cidade", "UF", "Telefone", "E-mail", "Origem", "Consentimento", "Estágio", "Próxima data", "Interações"], rows));
+  };
 
   useEffect(() => save(leads), [leads]);
 
@@ -27,7 +55,7 @@ export default function ProspectPanel() {
   const counts = useMemo(() => countByStage(leads), [leads]);
   const due = useMemo(() => dueFollowUps(leads, today()), [leads]);
   const conv = conversionPct(leads);
-  const visible = filter === "todos" ? leads : leads.filter((l) => l.stage === filter);
+  const visible = (filter === "todos" ? leads : leads.filter((l) => l.stage === filter)).filter((l) => matchesQuery(q, [l.name, l.company, l.segment, l.city, l.state, l.source, l.email]));
 
   const add = () => { const l = newLead(crypto.randomUUID()); setLeads((ls) => [...ls, l]); setSelId(l.id); };
   const remove = (id: string) => { if (!confirm("Excluir este lead?")) return; setLeads((ls) => ls.filter((l) => l.id !== id)); setSelId(null); };
@@ -69,6 +97,11 @@ export default function ProspectPanel() {
           <div className="card">
             <h2>Leads ({leads.length})</h2>
             <button onClick={add}>+ Novo lead</button>{" "}
+            <button onClick={exportCsv} disabled={leads.length === 0}>Exportar CSV</button>{" "}
+            {notifyState !== "granted" && notifyState !== "unsupported" && notifyState !== "denied" && (
+              <button onClick={enableNotifications}>Ativar lembretes do navegador</button>
+            )}
+            <input placeholder="Buscar por nome, empresa, cidade, origem ou e-mail" value={q} onChange={(e) => setQ(e.target.value)} style={{ marginTop: 12 }} />
             <select value={filter} onChange={(e) => setFilter(e.target.value as LeadStage | "todos")} style={{ width: "auto" }}>
               <option value="todos">Todos os estágios</option>
               {stages.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}

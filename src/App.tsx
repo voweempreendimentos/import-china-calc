@@ -7,6 +7,8 @@ import ResearchPanel from "./ResearchPanel";
 import ProspectPanel from "./ProspectPanel";
 import SalesFunnelPanel from "./SalesFunnelPanel";
 import ProcessPanel from "./ProcessPanel";
+import { downloadFile } from "./utils";
+import { exportBackup, importBackup } from "./utils";
 
 const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const num = (v: number) => v.toLocaleString("pt-BR", { maximumFractionDigits: 2 });
@@ -30,6 +32,10 @@ export default function App() {
   const [tab, setTab] = useState<Tab>("calc");
   const [input, setInput] = useState<ImportInput>(defaultInput);
   const [presetId, setPresetId] = useState<string>("");
+  const [compare, setCompare] = useState(false);
+  const [inputB, setInputB] = useState<ImportInput>({ ...defaultInput, fobUsdPerUnit: 8 });
+  const rB = useMemo(() => calculateImport(inputB), [inputB]);
+  const setB = (key: NumKey) => (v: number) => setInputB((st) => ({ ...st, [key]: v }));
   const set = (key: NumKey) => (v: number) => setInput((s) => ({ ...s, [key]: v }));
   const r = useMemo(() => calculateImport(input), [input]);
 
@@ -42,7 +48,22 @@ export default function App() {
 
   return (
     <div className="wrap">
-      <h1>Calculadora de custo de importação (China)</h1>
+      <header className="app-header">
+        <p className="brand">Importação China</p>
+        <p className="tag">Calculadora, pesquisa, fornecedores e funis para importação direta</p>
+        <div className="actions">
+          <button onClick={() => downloadFile("backup-importacao.json", exportBackup(), "application/json")}>Exportar backup</button>
+          <label className="file-btn">Importar backup
+            <input type="file" accept="application/json" style={{ display: "none" }} onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (!f) return;
+              f.text().then((t) => { const n = importBackup(t); alert(`Backup restaurado: ${n} conjunto(s) de dados. A página será recarregada.`); location.reload(); })
+                .catch((err: unknown) => alert("Não foi possível restaurar: " + (err instanceof Error ? err.message : "arquivo inválido")));
+            }} />
+          </label>
+          <button onClick={() => window.print()}>Imprimir / salvar PDF</button>
+        </div>
+      </header>
       <nav className="tabs">
         <button className={tab === "calc" ? "on" : ""} onClick={() => setTab("calc")}>Calculadora</button>
         <button className={tab === "fornecedores" ? "on" : ""} onClick={() => setTab("fornecedores")}>Fornecedores</button>
@@ -68,6 +89,30 @@ export default function App() {
           <p className="warn">
             Valores de exemplo: {preset.notes} {preset.confirmed ? "" : "Não confirmado."}
           </p>
+        )}
+      </div>
+
+      <div className="card" style={{ marginBottom: 16 }}>
+        <label className="check"><input type="checkbox" checked={compare} onChange={(e) => setCompare(e.target.checked)} />Comparar com um segundo cenário</label>
+        {compare && (
+          <div className="row">
+            <Field label="B: FOB por unidade (USD)" value={inputB.fobUsdPerUnit} onChange={setB("fobUsdPerUnit")} />
+            <Field label="B: quantidade" value={inputB.quantity} onChange={setB("quantity")} step="1" />
+            <Field label="B: frete total (USD)" value={inputB.freightUsd} onChange={setB("freightUsd")} />
+            <Field label="B: câmbio (BRL por USD)" value={inputB.usdRate} onChange={setB("usdRate")} />
+            <Field label="B: II (%)" value={inputB.iiPct} onChange={setB("iiPct")} />
+            <Field label="B: ICMS (%)" value={inputB.icmsPct} onChange={setB("icmsPct")} />
+          </div>
+        )}
+        {compare && (
+          <table className="responsive" style={{ marginTop: 12 }}>
+            <thead><tr><td>Resultado</td><td className="v">Cenário atual</td><td className="v">Cenário B</td></tr></thead>
+            <tbody>
+              <tr><td>Custo landed por unidade</td><td className="v">{brl(r.landedPerUnit)}</td><td className="v">{brl(rB.landedPerUnit)}</td></tr>
+              <tr><td>Custo total do lote</td><td className="v">{brl(r.landedTotal)}</td><td className="v">{brl(rB.landedTotal)}</td></tr>
+              <tr><td>Preço mínimo de venda</td><td className="v">{Number.isFinite(r.minSalePerUnit) ? brl(r.minSalePerUnit) : "—"}</td><td className="v">{Number.isFinite(rB.minSalePerUnit) ? brl(rB.minSalePerUnit) : "—"}</td></tr>
+            </tbody>
+          </table>
         )}
       </div>
 
@@ -109,7 +154,7 @@ export default function App() {
           <div className="big">{brl(r.landedPerUnit)}</div>
           <div className="muted">Preço mínimo de venda (margem {num(input.marginPct)}%)</div>
           <div className="big">{Number.isFinite(r.minSalePerUnit) ? brl(r.minSalePerUnit) : "margem inválida"}</div>
-          <table>
+          <table className="responsive">
             <tbody>
               <tr><td>FOB (BRL)</td><td className="v">{brl(r.fobBrl)}</td></tr>
               <tr><td>Frete (BRL)</td><td className="v">{brl(r.freightBrl)}</td></tr>

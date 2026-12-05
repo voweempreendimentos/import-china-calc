@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { analyzeProduct, newProduct, parsePrices, type Product, type SaleChannel } from "./research";
 import { exampleProducts } from "./examples";
+import { downloadFile, matchesQuery, toCsv } from "./utils";
 
 const KEY = "import-calc-products";
 const brl = (v: number | null) => (v === null ? "—" : v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }));
@@ -22,6 +23,12 @@ export default function ResearchPanel() {
   const [insurancePct, setInsurancePct] = useState(0.5);
   const [channel, setChannel] = useState<SaleChannel>({ name: "Mercado Livre", feePct: 14, adsPct: 5 });
   const [priceText, setPriceText] = useState("");
+  const [q, setQ] = useState("");
+
+  const exportCsv = () => {
+    const rows = analyses.map(({ p, a }) => [p.name, p.alibabaUrl, p.fobUsdPerUnit, p.moq, a.landedPerUnit.toFixed(2), a.medianPriceBrl?.toFixed(2) ?? "", a.netPerUnit?.toFixed(2) ?? "", a.marginPct?.toFixed(1) ?? "", a.roiPct?.toFixed(1) ?? "", a.lotInvestment.toFixed(2), a.lotProfit?.toFixed(2) ?? ""]);
+    downloadFile("pesquisa-produtos.csv", toCsv(["Produto", "Link", "FOB USD", "Lote", "Custo/un", "Preço mediano", "Lucro/un", "Margem %", "ROI %", "Investimento lote", "Lucro lote"], rows));
+  };
 
   useEffect(() => save(list), [list]);
 
@@ -31,7 +38,8 @@ export default function ResearchPanel() {
     () => list.map((p) => ({ p, a: analyzeProduct(p, usdRate, channel, lossPct, iofPct, insurancePct) })),
     [list, usdRate, channel, lossPct, iofPct, insurancePct],
   );
-  const ranking = [...analyses].sort((x, y) => (y.a.roiPct ?? -Infinity) - (x.a.roiPct ?? -Infinity));
+  const ranking = [...analyses].filter(({ p }) => matchesQuery(q, [p.name, p.ncmLabel, p.notes])).sort((x, y) => (y.a.roiPct ?? -Infinity) - (x.a.roiPct ?? -Infinity));
+  const maxRoi = Math.max(1, ...ranking.map(({ a }) => Math.max(0, a.roiPct ?? 0)));
 
   const add = () => { const p = newProduct(crypto.randomUUID()); setList((l) => [...l, p]); setSelId(p.id); };
   const loadExamples = () => { setList((l) => [...l, ...exampleProducts().map((p) => ({ ...p, id: crypto.randomUUID() }))]); };
@@ -68,10 +76,12 @@ export default function ResearchPanel() {
         <div className="card">
           <h2>Produtos analisados ({list.length})</h2>
           <button onClick={add}>+ Novo produto</button>{" "}
-          <button onClick={loadExamples}>Carregar 5 exemplos desta pesquisa</button>
+          <button onClick={loadExamples}>Carregar 5 exemplos desta pesquisa</button>{" "}
+          <button onClick={exportCsv} disabled={list.length === 0}>Exportar CSV</button>
+          <input placeholder="Buscar por produto, NCM ou notas" value={q} onChange={(e) => setQ(e.target.value)} style={{ marginTop: 12 }} />
           <p className="muted">Os exemplos são anúncios e premissas, não preços confirmados. Edite antes de decidir.</p>
           {ranking.length > 0 && (
-            <table style={{ marginTop: 12 }}>
+            <table className="responsive" style={{ marginTop: 12 }}>
               <thead><tr><td>Produto (ordenado por ROI)</td><td className="v">Custo/un.</td><td className="v">Preço mediano</td><td className="v">Lucro/un.</td><td className="v">ROI</td></tr></thead>
               <tbody>
                 {ranking.map(({ p, a }) => (
@@ -80,7 +90,9 @@ export default function ResearchPanel() {
                     <td className="v">{brl(a.landedPerUnit)}</td>
                     <td className="v">{brl(a.medianPriceBrl)}</td>
                     <td className="v">{brl(a.netPerUnit)}</td>
-                    <td className="v">{pct(a.roiPct)}</td>
+                    <td className="v">{pct(a.roiPct)}
+                      <div className="bar"><div style={{ width: `${Math.max(0, a.roiPct ?? 0) / maxRoi * 100}%` }} /></div>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -135,7 +147,7 @@ export default function ResearchPanel() {
               {sel.competitorPricesBrl.length > 0 && <button className="link" onClick={() => update({ competitorPricesBrl: [] })}>limpar preços</button>}
 
               <h2 style={{ marginTop: 16 }}>Estimativa</h2>
-              <table>
+              <table className="responsive">
                 <tbody>
                   <tr><td>Custo de importação por unidade</td><td className="v">{brl(a.landedPerUnit)}</td></tr>
                   <tr><td>Preço mínimo encontrado</td><td className="v">{brl(a.minPriceBrl)}</td></tr>

@@ -99,8 +99,8 @@ export function daysInCurrentStage(p: ImportProcess, today: string): number | nu
   return Math.floor(ms / 86400000);
 }
 
-export function inStock(p: ImportProcess): number {
-  return Math.max(0, p.delivered - p.sold);
+export function inStock(p: ImportProcess, soldFromFunnel = 0): number {
+  return Math.max(0, p.delivered - p.sold - soldFromFunnel);
 }
 
 export function costVariancePct(p: ImportProcess): number | null {

@@ -32,6 +32,12 @@ export interface Supplier {
   quotes: Quote[];
   checklist: Record<ChecklistKey, boolean>;
   notes: string;
+  history: HistoryEntry[];
+}
+
+export interface HistoryEntry {
+  date: string; // AAAA-MM-DD
+  note: string;
 }
 
 export const checklistItems = [
@@ -70,6 +76,7 @@ export function newSupplier(id: string): Supplier {
     quotes: [],
     checklist: emptyChecklist(),
     notes: "",
+    history: [],
   };
 }
 

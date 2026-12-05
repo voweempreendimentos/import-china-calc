@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
+import { downloadFile, matchesQuery, toCsv } from "./utils";
+import type { FunnelPeriod } from "./salesFunnel";
 import {
   advance, costVariancePct, daysInCurrentStage, inStock, missingDocs, newProcess, processStages, requiredDocs, revert,
   stageIndex, type DocKey, type ImportProcess,
@@ -15,10 +17,33 @@ function save(list: ImportProcess[]) {
   try { localStorage.setItem(KEY, JSON.stringify(list)); } catch { /* indisponível */ }
 }
 
+/** Unidades entregues nos períodos do funil de vendas, agrupadas pelo produto vinculado. */
+function soldFromFunnelByProduct(): Record<string, number> {
+  const out: Record<string, number> = {};
+  try {
+    const raw = localStorage.getItem("import-calc-funnel");
+    const periods = raw ? (JSON.parse(raw) as FunnelPeriod[]) : [];
+    for (const p of periods) {
+      if (!p.productRef) continue;
+      const units = p.counts.entregue * (p.unitsPerOrder || 1);
+      out[p.productRef] = (out[p.productRef] ?? 0) + units;
+    }
+  } catch { /* sem dados */ }
+  return out;
+}
+
 export default function ProcessPanel() {
   const [list, setList] = useState<ImportProcess[]>(load);
   const [selId, setSelId] = useState<string | null>(null);
+  const [q, setQ] = useState("");
+  const fromFunnel = useMemo(() => soldFromFunnelByProduct(), [list]);
+  const soldFor = (p: ImportProcess) => fromFunnel[p.product] ?? 0;
   useEffect(() => save(list), [list]);
+
+  const exportCsv = () => {
+    const rows = list.map((p) => [p.reference, p.supplier, p.product, p.ncm, p.ncmConfirmed ? "sim" : "não", p.quantity, p.unitFobUsd, p.estimatedLandedTotalBrl, p.actualLandedTotalBrl, processStages[stageIndex(p.currentStage)].label, p.delivered, p.sold, soldFor(p), inStock(p, soldFor(p))]);
+    downloadFile("processos.csv", toCsv(["Ref.", "Fornecedor", "Produto", "NCM", "NCM confirmado", "Quantidade", "FOB USD", "Landed estimado", "Landed real", "Etapa", "Entregues", "Vendidas (manual)", "Vendidas (funil)", "Em estoque"], rows));
+  };
 
   const sel = list.find((p) => p.id === selId) ?? null;
   const update = (patch: Partial<ImportProcess>) => setList((ls) => ls.map((p) => (p.id === selId ? { ...p, ...patch } : p)));
@@ -50,16 +75,18 @@ export default function ProcessPanel() {
       {!sel && (
         <div className="card">
           <h2>Processos ({list.length})</h2>
-          <button onClick={add}>+ Novo processo</button>
-          <table style={{ marginTop: 12 }}>
+          <button onClick={add}>+ Novo processo</button>{" "}
+          <button onClick={exportCsv} disabled={list.length === 0}>Exportar CSV</button>
+          <input placeholder="Buscar por referência, fornecedor ou produto" value={q} onChange={(e) => setQ(e.target.value)} style={{ marginTop: 12 }} />
+          <table className="responsive" style={{ marginTop: 12 }}>
             <thead><tr><td>Ref.</td><td>Produto</td><td>Etapa</td><td className="v">Em estoque</td></tr></thead>
             <tbody>
-              {list.map((p) => (
+              {list.filter((p) => matchesQuery(q, [p.reference, p.supplier, p.product, p.ncm])).map((p) => (
                 <tr key={p.id}>
                   <td><button className="link" onClick={() => setSelId(p.id)}>{p.reference || "(sem ref.)"}</button></td>
                   <td>{p.product}</td>
                   <td>{processStages[stageIndex(p.currentStage)].label}</td>
-                  <td className="v">{inStock(p)}</td>
+                  <td className="v">{inStock(p, soldFor(p))}</td>
                 </tr>
               ))}
             </tbody>
@@ -98,7 +125,7 @@ export default function ProcessPanel() {
                 <label>Unidades entregues ao estoque<input type="number" value={sel.delivered} onChange={(e) => update({ delivered: num(e.target.value) })} /></label>
                 <label>Unidades já vendidas<input type="number" value={sel.sold} onChange={(e) => update({ sold: num(e.target.value) })} /></label>
               </div>
-              <p>Em estoque: <b>{inStock(sel)}</b></p>
+              <p>Vendidas no funil para este produto: <b>{soldFor(sel)}</b>. Em estoque: <b>{inStock(sel, soldFor(sel))}</b></p>
               <label>Observações<textarea value={sel.notes} onChange={(e) => update({ notes: e.target.value })} /></label>
               <p><button className="danger" onClick={() => { if (confirm("Excluir este processo?")) { setList((ls) => ls.filter((p) => p.id !== sel.id)); setSelId(null); } }}>Excluir processo</button></p>
             </div>
