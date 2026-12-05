@@ -3,12 +3,14 @@ import { calculateImport, defaultInput, type ImportInput } from "./calc";
 import { presets, type TaxFields } from "./presets";
 import SupplierPanel from "./SupplierPanel";
 import MissionPanel from "./MissionPanel";
+import ResearchPanel from "./ResearchPanel";
+import ProspectPanel from "./ProspectPanel";
 
 const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const num = (v: number) => v.toLocaleString("pt-BR", { maximumFractionDigits: 2 });
 
 type NumKey = Exclude<keyof ImportInput, "seaFreight">;
-type Tab = "calc" | "fornecedores" | "missao";
+type Tab = "calc" | "fornecedores" | "missao" | "pesquisa" | "prospeccao";
 
 function Field({ label, value, onChange, step = "any" }: {
   label: string; value: number; onChange: (v: number) => void; step?: string;
@@ -43,9 +45,11 @@ export default function App() {
         <button className={tab === "calc" ? "on" : ""} onClick={() => setTab("calc")}>Calculadora</button>
         <button className={tab === "fornecedores" ? "on" : ""} onClick={() => setTab("fornecedores")}>Fornecedores</button>
         <button className={tab === "missao" ? "on" : ""} onClick={() => setTab("missao")}>Missão China</button>
+        <button className={tab === "pesquisa" ? "on" : ""} onClick={() => setTab("pesquisa")}>Pesquisa de produtos</button>
+        <button className={tab === "prospeccao" ? "on" : ""} onClick={() => setTab("prospeccao")}>Prospecção</button>
       </nav>
 
-      {tab === "missao" ? <MissionPanel /> : tab === "fornecedores" ? <SupplierPanel /> : (
+      {tab === "missao" ? <MissionPanel /> : tab === "pesquisa" ? <ResearchPanel /> : tab === "prospeccao" ? <ProspectPanel /> : tab === "fornecedores" ? <SupplierPanel /> : (
       <>
       <p className="muted">Estimativa de custo landed. Confirme alíquotas por NCM e ICMS por estado com seu despachante ou contador.</p>
 
