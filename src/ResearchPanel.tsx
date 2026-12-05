@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { analyzeProduct, newProduct, parsePrices, type Product, type SaleChannel } from "./research";
+import { exampleProducts } from "./examples";
 
 const KEY = "import-calc-products";
 const brl = (v: number | null) => (v === null ? "—" : v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }));
@@ -33,6 +34,7 @@ export default function ResearchPanel() {
   const ranking = [...analyses].sort((x, y) => (y.a.roiPct ?? -Infinity) - (x.a.roiPct ?? -Infinity));
 
   const add = () => { const p = newProduct(crypto.randomUUID()); setList((l) => [...l, p]); setSelId(p.id); };
+  const loadExamples = () => { setList((l) => [...l, ...exampleProducts().map((p) => ({ ...p, id: crypto.randomUUID() }))]); };
   const remove = (id: string) => { if (!confirm("Excluir este produto da pesquisa?")) return; setList((l) => l.filter((p) => p.id !== id)); setSelId(null); };
 
   const num = (v: string) => (v === "" ? 0 : Number(v));
@@ -65,7 +67,9 @@ export default function ResearchPanel() {
       {!sel && (
         <div className="card">
           <h2>Produtos analisados ({list.length})</h2>
-          <button onClick={add}>+ Novo produto</button>
+          <button onClick={add}>+ Novo produto</button>{" "}
+          <button onClick={loadExamples}>Carregar 5 exemplos desta pesquisa</button>
+          <p className="muted">Os exemplos são anúncios e premissas, não preços confirmados. Edite antes de decidir.</p>
           {ranking.length > 0 && (
             <table style={{ marginTop: 12 }}>
               <thead><tr><td>Produto (ordenado por ROI)</td><td className="v">Custo/un.</td><td className="v">Preço mediano</td><td className="v">Lucro/un.</td><td className="v">ROI</td></tr></thead>
