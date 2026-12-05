@@ -17,11 +17,11 @@ export interface Preset {
 export const presets: Preset[] = [
   {
     id: "scooter-eletrica",
-    name: "Scooter elétrica (exemplo)",
-    ncm: "8711.60 (verificar subposição)",
-    taxes: { iiPct: 16, ipiPct: 0, pisPct: 2.1, cofinsPct: 9.65, icmsPct: 18 },
+    name: "Scooter elétrica (NCM 8711.60.00)",
+    ncm: "8711.60.00",
+    taxes: { iiPct: 18, ipiPct: 35, pisPct: 2.1, cofinsPct: 9.65, icmsPct: 18 },
     confirmed: false,
-    notes: "Valores de exemplo. Confirmar NCM e alíquotas com o despachante.",
+    notes: "NCM informado pelo usuário. II 18% (fontes indicam 18–20%), IPI 35% (TIPI), PIS/COFINS de sites de consulta. ICMS 18% é padrão, não o de SP. Não confirmado pelo despachante.",
   },
   {
     id: "bateria-litio",
