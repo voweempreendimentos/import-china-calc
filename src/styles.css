@@ -33,3 +33,5 @@ textarea { width: 100%; min-height: 80px; padding: 8px; border: 1px solid #cbd2d
 .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; margin-bottom: 12px; }
 @media (min-width: 600px) { .stats { grid-template-columns: repeat(6, 1fr); } }
 button:disabled { opacity: 0.5; cursor: not-allowed; }
+.bar { height: 8px; background: #eef1f4; border-radius: 4px; overflow: hidden; margin-top: 4px; }
+.bar > div { height: 100%; background: #2563eb; }
