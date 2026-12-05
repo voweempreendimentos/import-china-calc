@@ -6,12 +6,13 @@ import MissionPanel from "./MissionPanel";
 import ResearchPanel from "./ResearchPanel";
 import ProspectPanel from "./ProspectPanel";
 import SalesFunnelPanel from "./SalesFunnelPanel";
+import ProcessPanel from "./ProcessPanel";
 
 const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const num = (v: number) => v.toLocaleString("pt-BR", { maximumFractionDigits: 2 });
 
 type NumKey = Exclude<keyof ImportInput, "seaFreight">;
-type Tab = "calc" | "fornecedores" | "missao" | "pesquisa" | "prospeccao" | "funil";
+type Tab = "calc" | "fornecedores" | "missao" | "pesquisa" | "prospeccao" | "funil" | "processos";
 
 function Field({ label, value, onChange, step = "any" }: {
   label: string; value: number; onChange: (v: number) => void; step?: string;
@@ -49,9 +50,10 @@ export default function App() {
         <button className={tab === "pesquisa" ? "on" : ""} onClick={() => setTab("pesquisa")}>Pesquisa de produtos</button>
         <button className={tab === "prospeccao" ? "on" : ""} onClick={() => setTab("prospeccao")}>Prospecção</button>
         <button className={tab === "funil" ? "on" : ""} onClick={() => setTab("funil")}>Funil de vendas</button>
+        <button className={tab === "processos" ? "on" : ""} onClick={() => setTab("processos")}>Processos</button>
       </nav>
 
-      {tab === "missao" ? <MissionPanel /> : tab === "pesquisa" ? <ResearchPanel /> : tab === "prospeccao" ? <ProspectPanel /> : tab === "funil" ? <SalesFunnelPanel /> : tab === "fornecedores" ? <SupplierPanel /> : (
+      {tab === "missao" ? <MissionPanel /> : tab === "pesquisa" ? <ResearchPanel /> : tab === "prospeccao" ? <ProspectPanel /> : tab === "funil" ? <SalesFunnelPanel /> : tab === "processos" ? <ProcessPanel /> : tab === "fornecedores" ? <SupplierPanel /> : (
       <>
       <p className="muted">Estimativa de custo landed. Confirme alíquotas por NCM e ICMS por estado com seu despachante ou contador.</p>
 

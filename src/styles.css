@@ -35,3 +35,6 @@ textarea { width: 100%; min-height: 80px; padding: 8px; border: 1px solid #cbd2d
 button:disabled { opacity: 0.5; cursor: not-allowed; }
 .bar { height: 8px; background: #eef1f4; border-radius: 4px; overflow: hidden; margin-top: 4px; }
 .bar > div { height: 100%; background: #2563eb; }
+.stages { padding-left: 18px; font-size: 0.9rem; }
+.stages li { padding: 3px 0; color: #9aa5b1; }
+.stages li.done { color: #1f2933; font-weight: 600; }
