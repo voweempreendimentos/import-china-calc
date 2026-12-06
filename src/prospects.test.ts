@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { newLead, canContact, dueFollowUps, countByStage, conversionPct, parseLeadLines } from "./prospects";
+import { newLead, canContact, dueFollowUps, countByStage, conversionPct, parseLeadLines, companySearchLinks } from "./prospects";
 
 describe("prospecção", () => {
   it("opt-out bloqueia contato", () => {
@@ -32,5 +32,18 @@ describe("prospecção", () => {
     expect(l.name).toBe("Ana");
     expect(l.state).toBe("PR");
     expect(l.source).toBe("Feira");
+  });
+
+  it("novo lead começa como 'não sabemos' e sem CNPJ", () => {
+    const l = newLead("x");
+    expect(l.profile).toBe("nao_sabe");
+    expect(l.cnpj).toBe("");
+  });
+
+  it("gera links de busca codificados para produto e cidade", () => {
+    const links = companySearchLinks("scooter elétrica", "São Paulo");
+    expect(links.length).toBe(5);
+    expect(links[0].url).toContain(encodeURIComponent("importadora de scooter elétrica São Paulo"));
+    expect(companySearchLinks("  ", "SP")).toEqual([]);
   });
 });

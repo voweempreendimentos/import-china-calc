@@ -9,8 +9,22 @@ export interface Interaction {
   note: string;
 }
 
+export type CompanyProfile = "ja_importa" | "quer_importar" | "nunca_importou" | "nao_sabe";
+
+export const profileLabels: Record<CompanyProfile, string> = {
+  ja_importa: "Já importa",
+  quer_importar: "Quer importar",
+  nunca_importou: "Nunca importou",
+  nao_sabe: "Não sabemos",
+};
+
 export interface Lead {
   id: string;
+  profile: CompanyProfile;   // perfil de importação da empresa
+  cnpj: string;              // CNPJ, se for empresa (dado público da Receita)
+  cnae: string;              // atividade principal (CNAE), dado público
+  productInterest: string;   // produto de interesse
+  publicSource: string;      // onde a empresa foi encontrada (site, CNPJ, Google, etc.)
   name: string;
   company: string;
   segment: string;   // ex.: e-commerce, loja física, indústria
@@ -40,6 +54,7 @@ export function newLead(id: string): Lead {
   return {
     id, name: "", company: "", segment: "", city: "", state: "", phone: "", email: "",
     source: "", consent: "pendente", stage: "novo", nextAction: "", nextDate: "", interactions: [], notes: "",
+    profile: "nao_sabe", cnpj: "", cnae: "", productInterest: "", publicSource: "",
   };
 }
 
@@ -78,4 +93,20 @@ export function parseLeadLines(text: string): Lead[] {
         line.split(";").map((s) => s.trim());
       return { ...newLead(`import-${Date.now()}-${i}`), name, company, segment, city, state, phone, email, source };
     });
+}
+
+/** Links de busca pública para encontrar empresas por produto e cidade. Não faz coleta automática. */
+export function companySearchLinks(product: string, city: string): { label: string; url: string }[] {
+  const p = product.trim();
+  const c = city.trim();
+  if (!p) return [];
+  const where = c ? ` ${c}` : "";
+  const q = (text: string) => "https://www.google.com/search?q=" + encodeURIComponent(text);
+  return [
+    { label: "Empresas que já importam (importadora)", url: q(`importadora de ${p}${where}`) },
+    { label: "Importação direta da China", url: q(`importação direta China ${p}${where} empresa`) },
+    { label: "Distribuidores e atacadistas", url: q(`distribuidor atacado ${p}${where} CNPJ`) },
+    { label: "Lojas que vendem no Mercado Livre", url: q(`site:mercadolivre.com.br loja ${p}${where}`) },
+    { label: "Feiras e associações do setor", url: q(`feira associação ${p}${where} expositores`) },
+  ];
 }

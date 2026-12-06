@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { downloadFile, matchesQuery, toCsv } from "./utils";
 import {
-  canContact, conversionPct, countByStage, dueFollowUps, newLead, parseLeadLines, stages,
-  type Consent, type Lead, type LeadStage,
+  canContact, companySearchLinks, conversionPct, countByStage, dueFollowUps, newLead, parseLeadLines, profileLabels, stages,
+  type CompanyProfile, type Consent, type Lead, type LeadStage,
 } from "./prospects";
 
 const KEY = "import-calc-leads";
@@ -21,6 +21,9 @@ export default function ProspectPanel() {
   const [filter, setFilter] = useState<LeadStage | "todos">("todos");
   const [importText, setImportText] = useState("");
   const [q, setQ] = useState("");
+  const [profileFilter, setProfileFilter] = useState<CompanyProfile | "todos">("todos");
+  const [searchProduct, setSearchProduct] = useState("");
+  const [searchCity, setSearchCity] = useState("");
   const [notifyState, setNotifyState] = useState<string>(typeof Notification !== "undefined" ? Notification.permission : "unsupported");
 
   // Lembrete do navegador, uma vez por dia, se houver follow-up vencido e permissão concedida.
@@ -44,8 +47,8 @@ export default function ProspectPanel() {
   };
 
   const exportCsv = () => {
-    const rows = leads.map((l) => [l.name, l.company, l.segment, l.city, l.state, l.phone, l.email, l.source, l.consent, stages.find((x) => x.key === l.stage)?.label ?? l.stage, l.nextDate, l.interactions.length]);
-    downloadFile("leads.csv", toCsv(["Nome", "Empresa", "Segmento", "Cidade", "UF", "Telefone", "E-mail", "Origem", "Consentimento", "Estágio", "Próxima data", "Interações"], rows));
+    const rows = leads.map((l) => [l.name, l.company, l.cnpj, l.cnae, profileLabels[l.profile], l.productInterest, l.segment, l.city, l.state, l.phone, l.email, l.source, l.publicSource, l.consent, stages.find((x) => x.key === l.stage)?.label ?? l.stage, l.nextDate, l.interactions.length]);
+    downloadFile("leads.csv", toCsv(["Nome", "Empresa", "CNPJ", "CNAE", "Perfil de importação", "Produto de interesse", "Segmento", "Cidade", "UF", "Telefone", "E-mail", "Origem", "Fonte pública", "Consentimento", "Estágio", "Próxima data", "Interações"], rows));
   };
 
   useEffect(() => save(leads), [leads]);
@@ -55,7 +58,9 @@ export default function ProspectPanel() {
   const counts = useMemo(() => countByStage(leads), [leads]);
   const due = useMemo(() => dueFollowUps(leads, today()), [leads]);
   const conv = conversionPct(leads);
-  const visible = (filter === "todos" ? leads : leads.filter((l) => l.stage === filter)).filter((l) => matchesQuery(q, [l.name, l.company, l.segment, l.city, l.state, l.source, l.email]));
+  const visible = (filter === "todos" ? leads : leads.filter((l) => l.stage === filter))
+    .filter((l) => profileFilter === "todos" || l.profile === profileFilter)
+    .filter((l) => matchesQuery(q, [l.name, l.company, l.segment, l.city, l.state, l.source, l.email, l.productInterest, l.cnpj]));
 
   const add = () => { const l = newLead(crypto.randomUUID()); setLeads((ls) => [...ls, l]); setSelId(l.id); };
   const remove = (id: string) => { if (!confirm("Excluir este lead?")) return; setLeads((ls) => ls.filter((l) => l.id !== id)); setSelId(null); };
@@ -82,11 +87,27 @@ export default function ProspectPanel() {
           {stages.map((s) => <div key={s.key}><div className="big">{counts[s.key]}</div><div className="muted">{s.label}</div></div>)}
         </div>
         <p>Conversão (ganhos sobre leads já trabalhados): <b>{conv === null ? "—" : `${conv.toFixed(1)}%`}</b></p>
+        <p className="muted">Por perfil: {(Object.keys(profileLabels) as CompanyProfile[]).map((k) => `${profileLabels[k]} ${leads.filter((l) => l.profile === k).length}`).join(" · ")}</p>
         <p className={due.length ? "warn" : "muted"}>Follow-ups para hoje ou vencidos: <b>{due.length}</b>{due.length ? ` — ${due.slice(0, 5).map((l) => l.name || l.company || "(sem nome)").join(", ")}` : ""}</p>
       </div>
 
       {!sel && (
         <>
+          <div className="card" style={{ marginBottom: 16 }}>
+            <h2>Buscar empresas (fontes públicas)</h2>
+            <p className="muted">Dados oficiais de importação não identificam empresas por produto. Use estas buscas para encontrar empresas, depois registre cada uma com a fonte. Não há coleta automática.</p>
+            <div className="row">
+              <label>Produto ou segmento<input value={searchProduct} onChange={(e) => setSearchProduct(e.target.value)} placeholder="ex.: scooter elétrica" /></label>
+              <label>Cidade ou estado (opcional)<input value={searchCity} onChange={(e) => setSearchCity(e.target.value)} placeholder="ex.: Curitiba" /></label>
+            </div>
+            {companySearchLinks(searchProduct, searchCity).length === 0 && <p className="muted">Digite um produto para ver as buscas.</p>}
+            <ul className="list">
+              {companySearchLinks(searchProduct, searchCity).map((l) => (
+                <li key={l.label}><a href={l.url} target="_blank" rel="noreferrer">{l.label}</a></li>
+              ))}
+            </ul>
+            <p className="muted">Empresas que já importam aparecem em buscas como "importadora", sites próprios e anúncios. Confirme o CNPJ na consulta pública da Receita antes de registrar.</p>
+          </div>
           <div className="card" style={{ marginBottom: 16 }}>
             <h2>Importar leads</h2>
             <label>Uma linha por lead: nome;empresa;segmento;cidade;UF;telefone;email;origem
@@ -101,7 +122,13 @@ export default function ProspectPanel() {
             {notifyState !== "granted" && notifyState !== "unsupported" && notifyState !== "denied" && (
               <button onClick={enableNotifications}>Ativar lembretes do navegador</button>
             )}
-            <input placeholder="Buscar por nome, empresa, cidade, origem ou e-mail" value={q} onChange={(e) => setQ(e.target.value)} style={{ marginTop: 12 }} />
+            <input placeholder="Buscar por nome, empresa, cidade, origem, produto ou CNPJ" value={q} onChange={(e) => setQ(e.target.value)} style={{ marginTop: 12 }} />
+            <label style={{ marginTop: 12 }}>Filtrar por perfil de importação
+              <select value={profileFilter} onChange={(e) => setProfileFilter(e.target.value as CompanyProfile | "todos")}>
+                <option value="todos">Todos os perfis</option>
+                {(Object.keys(profileLabels) as CompanyProfile[]).map((k) => <option key={k} value={k}>{profileLabels[k]}</option>)}
+              </select>
+            </label>
             <select value={filter} onChange={(e) => setFilter(e.target.value as LeadStage | "todos")} style={{ width: "auto" }}>
               <option value="todos">Todos os estágios</option>
               {stages.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
@@ -140,6 +167,19 @@ export default function ProspectPanel() {
               <Text label="Telefone / WhatsApp" value={sel.phone} onChange={(v) => update({ phone: v })} />
               <Text label="E-mail" value={sel.email} onChange={(v) => update({ email: v })} />
             </div>
+            <div className="row">
+              <label>Perfil de importação
+                <select value={sel.profile} onChange={(e) => update({ profile: e.target.value as CompanyProfile })}>
+                  {(Object.keys(profileLabels) as CompanyProfile[]).map((k) => <option key={k} value={k}>{profileLabels[k]}</option>)}
+                </select>
+              </label>
+              <Text label="Produto de interesse" value={sel.productInterest} onChange={(v) => update({ productInterest: v })} />
+            </div>
+            <div className="row">
+              <Text label="CNPJ (dado público)" value={sel.cnpj} onChange={(v) => update({ cnpj: v })} />
+              <Text label="CNAE principal (dado público)" value={sel.cnae} onChange={(v) => update({ cnae: v })} />
+            </div>
+            <Text label="Fonte pública (onde encontrou a empresa)" value={sel.publicSource} onChange={(v) => update({ publicSource: v })} />
             <label>Consentimento / base
               <select value={sel.consent} onChange={(e) => update({ consent: e.target.value as Consent })}>
                 <option value="pendente">Pendente (avaliar antes de contatar)</option>
