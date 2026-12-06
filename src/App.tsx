@@ -7,6 +7,7 @@ import ResearchPanel from "./ResearchPanel";
 import ProspectPanel from "./ProspectPanel";
 import SalesFunnelPanel from "./SalesFunnelPanel";
 import ProcessPanel from "./ProcessPanel";
+import RadarPanel from "./RadarPanel";
 import { downloadFile } from "./utils";
 import { exportBackup, importBackup } from "./utils";
 
@@ -14,7 +15,7 @@ const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", curren
 const num = (v: number) => v.toLocaleString("pt-BR", { maximumFractionDigits: 2 });
 
 type NumKey = Exclude<keyof ImportInput, "seaFreight">;
-type Tab = "calc" | "fornecedores" | "missao" | "pesquisa" | "prospeccao" | "funil" | "processos";
+type Tab = "calc" | "fornecedores" | "missao" | "pesquisa" | "prospeccao" | "funil" | "processos" | "radar";
 
 function Field({ label, value, onChange, step = "any" }: {
   label: string; value: number; onChange: (v: number) => void; step?: string;
@@ -72,9 +73,10 @@ export default function App() {
         <button className={tab === "prospeccao" ? "on" : ""} onClick={() => setTab("prospeccao")}>Prospecção</button>
         <button className={tab === "funil" ? "on" : ""} onClick={() => setTab("funil")}>Funil de vendas</button>
         <button className={tab === "processos" ? "on" : ""} onClick={() => setTab("processos")}>Processos</button>
+        <button className={tab === "radar" ? "on" : ""} onClick={() => setTab("radar")}>Radar de produtos</button>
       </nav>
 
-      {tab === "missao" ? <MissionPanel /> : tab === "pesquisa" ? <ResearchPanel /> : tab === "prospeccao" ? <ProspectPanel /> : tab === "funil" ? <SalesFunnelPanel /> : tab === "processos" ? <ProcessPanel /> : tab === "fornecedores" ? <SupplierPanel /> : (
+      {tab === "missao" ? <MissionPanel /> : tab === "pesquisa" ? <ResearchPanel /> : tab === "prospeccao" ? <ProspectPanel /> : tab === "funil" ? <SalesFunnelPanel /> : tab === "processos" ? <ProcessPanel /> : tab === "radar" ? <RadarPanel /> : tab === "fornecedores" ? <SupplierPanel /> : (
       <>
       <p className="muted">Estimativa de custo landed. Confirme alíquotas por NCM e ICMS por estado com seu despachante ou contador.</p>
 
