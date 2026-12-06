@@ -13,7 +13,7 @@ const YELLOW = "#f7b500";
 const DARK = "#111111";
 const font = (weight: number, size: number) => `${weight} ${Math.round(size)}px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
 
-type Model = "destaque" | "azul";
+type Model = "destaque" | "caixas" | "faixa" | "azul";
 interface Opts {
   produto: string; titulo: string; selo: string; preco: number | null; marca: string;
   beneficios: string[]; cta: string; fmt: CreativeFormat; modelo: Model; foto: HTMLImageElement | null;
@@ -183,8 +183,144 @@ function drawAzul(c: HTMLCanvasElement, o: Opts) {
   ctx.textBaseline = "alphabetic";
 }
 
+// Quebra o texto em linhas que cabem em maxW (usa a fonte já definida no contexto).
+function wrapLines(ctx: CanvasRenderingContext2D, text: string, maxW: number): string[] {
+  const out: string[] = [];
+  let line = "";
+  for (const w of text.replace(/\*/g, "").split(/\s+/).filter(Boolean)) {
+    const test = line ? `${line} ${w}` : w;
+    if (ctx.measureText(test).width > maxW && line) { out.push(line); line = w; } else { line = test; }
+  }
+  if (line) out.push(line);
+  return out;
+}
+
+// Caixas de texto sobre a foto: cada linha com fundo próprio, como nos anúncios de caixa.
+function stackBoxes(ctx: CanvasRenderingContext2D, lines: string[], cx: number, y: number, lineH: number, bg: string, fg: string): number {
+  const padX = lineH * 0.4;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  for (const ln of lines) {
+    const tw = ctx.measureText(ln).width;
+    ctx.fillStyle = bg;
+    ctx.fillRect(cx - tw / 2 - padX, y, tw + padX * 2, lineH);
+    ctx.fillStyle = fg;
+    ctx.fillText(ln, cx, y + lineH / 2);
+    y += lineH;
+  }
+  ctx.textAlign = "left";
+  ctx.textBaseline = "alphabetic";
+  return y;
+}
+
+function paintBase(ctx: CanvasRenderingContext2D, o: Opts, w: number, h: number) {
+  if (o.foto) drawFoto(ctx, o.foto, w, h);
+  else { ctx.fillStyle = DARK; ctx.fillRect(0, 0, w, h); }
+}
+
+// Modelo "caixas": frase em caixas sobre a foto, sugestão em caixa branca e chamada em pílula azul.
+function drawCaixas(c: HTMLCanvasElement, o: Opts) {
+  const { w, h } = creativeSizes[o.fmt];
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext("2d");
+  if (!ctx) return;
+  paintBase(ctx, o, w, h);
+  const cx = w / 2;
+  const maxW = w * 0.8;
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = font(700, w * 0.034);
+  ctx.textAlign = "center";
+  ctx.fillText((o.marca.trim() || "SUA MARCA").toUpperCase(), cx, h * 0.1);
+  ctx.textAlign = "left";
+
+  const lineH1 = w * 0.082;
+  ctx.font = font(600, w * 0.052);
+  const l1 = wrapLines(ctx, o.titulo.trim() || o.produto.trim() || "Seu produto", maxW);
+  let y = stackBoxes(ctx, l1, cx, h * 0.3, lineH1, "#000000", "#ffffff");
+
+  const sub = o.beneficios.map((b) => b.trim()).filter(Boolean).join(" · ") || "Veja custo, lote e margem antes de investir";
+  const lineH2 = w * 0.072;
+  ctx.font = font(500, w * 0.046);
+  const l2 = wrapLines(ctx, sub, maxW);
+  y = stackBoxes(ctx, l2, cx, y + w * 0.04, lineH2, "#ffffff", "#000000");
+
+  // Pílula de chamada
+  const label = (o.selo.trim() ? `${o.selo.trim()} · ` : "") + (o.cta.trim() || "Saiba mais");
+  ctx.font = font(700, w * 0.042);
+  const tw = ctx.measureText(label + " →").width;
+  const ph = w * 0.1;
+  const px = cx - tw / 2 - w * 0.05;
+  ctx.fillStyle = "#3d5bdc";
+  ctx.fillRect(px, y + w * 0.05, tw + w * 0.1, ph);
+  ctx.fillStyle = "#ffffff";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(label + " →", cx, y + w * 0.05 + ph / 2);
+  ctx.textAlign = "left";
+  ctx.textBaseline = "alphabetic";
+}
+
+// Modelo "faixa": manchete em faixa de cor cheia sobre a foto e chamada no rodapé.
+function drawFaixa(c: HTMLCanvasElement, o: Opts) {
+  const { w, h } = creativeSizes[o.fmt];
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext("2d");
+  if (!ctx) return;
+  paintBase(ctx, o, w, h);
+  const pad = Math.round(w * 0.07);
+
+  ctx.font = font(900, w * 0.062);
+  const lines = wrapLines(ctx, (o.titulo.trim() || o.produto.trim() || "Seu produto").toUpperCase(), w - pad * 2).slice(0, 4);
+  const lineH = w * 0.075;
+  const bandPadY = w * 0.035;
+  const bandH = lines.length * lineH + bandPadY * 2;
+  const bandY = h * (o.fmt === "stories" ? 0.4 : 0.36);
+  ctx.fillStyle = "#e11d2e";
+  ctx.fillRect(0, bandY, w, bandH);
+  ctx.fillStyle = "#ffffff";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  lines.forEach((ln, i) => ctx.fillText(ln, w / 2, bandY + bandPadY + lineH * i + lineH / 2));
+  ctx.textAlign = "left";
+  ctx.textBaseline = "alphabetic";
+
+  const bl = o.beneficios.map((t) => t.trim()).filter(Boolean).slice(0, 2);
+  if (bl.length) {
+    ctx.font = font(600, w * 0.04);
+    ctx.fillStyle = "#ffffff";
+    ctx.textAlign = "center";
+    let by = bandY + bandH + w * 0.07;
+    for (const b of bl) {
+      for (const ln of wrapLines(ctx, b, w - pad * 2)) { ctx.fillText(ln, w / 2, by); by += w * 0.055; }
+      by += w * 0.01;
+    }
+    ctx.textAlign = "left";
+  }
+
+  const ctaH = Math.round(w * 0.1);
+  const label = (o.cta.trim() || "Inscreva-se agora") + " →";
+  ctx.font = font(800, w * 0.04);
+  const tw = ctx.measureText(label).width;
+  ctx.strokeStyle = "#ffffff";
+  ctx.lineWidth = 4;
+  const bx = w / 2 - tw / 2 - w * 0.05;
+  const by = h - pad - ctaH;
+  ctx.strokeRect(bx, by, tw + w * 0.1, ctaH);
+  ctx.fillStyle = "#ffffff";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(label, w / 2, by + ctaH / 2);
+  ctx.textAlign = "left";
+  ctx.textBaseline = "alphabetic";
+}
+
 function drawCreative(c: HTMLCanvasElement, o: Opts) {
   if (o.modelo === "azul") drawAzul(c, o);
+  else if (o.modelo === "caixas") drawCaixas(c, o);
+  else if (o.modelo === "faixa") drawFaixa(c, o);
   else drawDestaque(c, o);
 }
 
@@ -256,6 +392,8 @@ export default function MarketingPanel() {
           <label>Modelo
             <select value={modelo} onChange={(e) => setModelo(e.target.value as Model)}>
               <option value="destaque">Destaque amarelo (fundo escuro)</option>
+              <option value="caixas">Caixas de texto sobre foto</option>
+              <option value="faixa">Faixa de manchete sobre foto</option>
               <option value="azul">Azul-marinho com botão verde</option>
             </select>
           </label>
