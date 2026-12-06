@@ -380,12 +380,27 @@ export default function MarketingPanel() {
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     }, "image/png");
   };
+  // Exemplos prontos: preenchem o formulário com modelo e formato já escolhidos. Troque pelos seus dados.
+  const examples: { label: string; v: { produto: string; titulo: string; selo: string; preco: string; beneficios: string; cta: string; fmt: CreativeFormat; modelo: Model } }[] = [
+    { label: "Faixa (stories)", v: { produto: "Scooter elétrica", titulo: "Comece importar direto da fábrica livre de intermediários", selo: "", preco: "", beneficios: "Autonomia de 40 km\nMotor 500 W", cta: "Inscreva-se agora", fmt: "stories", modelo: "faixa" } },
+    { label: "Caixas de texto (feed)", v: { produto: "Scooter elétrica", titulo: "Para quem tem R$ 100 mil e medo de investir no produto errado", selo: "PLANEJE 2027", preco: "", beneficios: "Custo, lote e margem estimados antes de comprometer o capital", cta: "Saiba mais", fmt: "feed", modelo: "caixas" } },
+    { label: "Destaque amarelo (feed)", v: { produto: "Scooter elétrica", titulo: "Margem de *61%* e você nunca pensou em importar", selo: "IMPORTAÇÃO", preco: "2.499,90", beneficios: "Autonomia de 40 km\nMotor 500 W\nGarantia de 6 meses", cta: "Arraste e entenda", fmt: "feed", modelo: "destaque" } },
+  ];
+  const applyExample = (v: (typeof examples)[number]["v"]) => {
+    setProduto(v.produto); setTitulo(v.titulo); setSelo(v.selo); setPreco(v.preco);
+    setBeneficios(v.beneficios.replace(/\\n/g, "\n")); setCta(v.cta); setFmt(v.fmt); setModelo(v.modelo);
+  };
+
   const copyText = (t: string) => { navigator.clipboard?.writeText(t).then(() => alert("Texto copiado.")).catch(() => alert("Não foi possível copiar. Selecione o texto manualmente.")); };
 
   return (
     <div className="grid">
       <div className="card">
         <h2>Criativo do anúncio</h2>
+        <p className="muted" style={{ marginTop: 0 }}>Comece por um exemplo e troque os dados:</p>
+        <div className="actions" style={{ marginTop: 0, marginBottom: 14 }}>
+          {examples.map((ex) => <button key={ex.label} onClick={() => applyExample(ex.v)}>{ex.label}</button>)}
+        </div>
         <div className="row">
           <label>Produto<input value={produto} onChange={(e) => setProduto(e.target.value)} placeholder="ex.: suporte para celular" /></label>
           <label>Marca (sua marca)<input value={marca} onChange={(e) => setMarca(e.target.value)} placeholder="ex.: Lumi" /></label>
