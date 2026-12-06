@@ -285,3 +285,8 @@ header.app-header .brand::before {
 .side .side-link:hover:not(:disabled), .side .side-link.on:not(:disabled) { background: #17335a; border-color: transparent; color: #fff; }
 .side .side-link.on:not(:disabled) { background: #5b8fd0; }
 a { color: var(--primary); }
+
+/* Chips de seção dentro de uma aba */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chips button { border: 1px solid var(--border); background: var(--surface); border-radius: 999px; padding: 7px 14px; font-size: 0.875rem; font-weight: 550; }
+.chips button.on { background: var(--primary); border-color: var(--primary); color: var(--primary-ink); }

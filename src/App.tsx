@@ -9,6 +9,7 @@ import SalesFunnelPanel from "./SalesFunnelPanel";
 import ProcessPanel from "./ProcessPanel";
 import RadarPanel from "./RadarPanel";
 import Overview from "./Overview";
+import PrivateLabelPanel from "./PrivateLabelPanel";
 import { sendToResearch } from "./radar";
 import { downloadFile } from "./utils";
 import { exportBackup, importBackup } from "./utils";
@@ -17,12 +18,13 @@ const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", curren
 const num = (v: number) => v.toLocaleString("pt-BR", { maximumFractionDigits: 2 });
 
 type NumKey = Exclude<keyof ImportInput, "seaFreight">;
-type Tab = "visao" | "calc" | "fornecedores" | "missao" | "pesquisa" | "prospeccao" | "funil" | "processos" | "radar";
+type Tab = "visao" | "calc" | "fornecedores" | "missao" | "pesquisa" | "prospeccao" | "funil" | "processos" | "radar" | "marca";
 
 const navGroups: { label: string; items: { key: Tab; label: string }[] }[] = [
   { label: "Painel", items: [{ key: "visao", label: "Visão geral" }] },
   { label: "Operação", items: [{ key: "processos", label: "Processos" }, { key: "fornecedores", label: "Fornecedores" }, { key: "missao", label: "Missão China" }] },
   { label: "Comercial", items: [{ key: "radar", label: "Radar de produtos" }, { key: "pesquisa", label: "Pesquisa de produtos" }, { key: "prospeccao", label: "Prospecção" }, { key: "funil", label: "Funil de vendas" }] },
+  { label: "Marca própria", items: [{ key: "marca", label: "Marca própria" }] },
   { label: "Ferramentas", items: [{ key: "calc", label: "Calculadora de custo" }] },
 ];
 const pageTitle: Record<Tab, [string, string]> = {
@@ -34,6 +36,7 @@ const pageTitle: Record<Tab, [string, string]> = {
   radar: ["Radar de produtos", "Sinais de tendência em marketplaces"],
   prospeccao: ["Prospecção", "Empresas que importam ou querem importar"],
   funil: ["Funil de vendas", "Conversão por etapa e resultado por produto"],
+  marca: ["Marca própria", "Roteiro, produtos, nomes de marca e representantes"],
   processos: ["Processos de importação", "Etapas, documentos e estoque por lote"],
 };
 
@@ -102,7 +105,7 @@ export default function App() {
       </header>
       <div className="wrap">
 
-      {tab === "visao" ? <Overview /> : tab === "missao" ? <MissionPanel /> : tab === "pesquisa" ? <ResearchPanel /> : tab === "prospeccao" ? <ProspectPanel /> : tab === "funil" ? <SalesFunnelPanel /> : tab === "processos" ? <ProcessPanel /> : tab === "radar" ? <RadarPanel onAnalyze={(item) => { sendToResearch(item); setTab("pesquisa"); }} /> : tab === "fornecedores" ? <SupplierPanel /> : (
+      {tab === "visao" ? <Overview /> : tab === "marca" ? <PrivateLabelPanel /> : tab === "missao" ? <MissionPanel /> : tab === "pesquisa" ? <ResearchPanel /> : tab === "prospeccao" ? <ProspectPanel /> : tab === "funil" ? <SalesFunnelPanel /> : tab === "processos" ? <ProcessPanel /> : tab === "radar" ? <RadarPanel onAnalyze={(item) => { sendToResearch(item); setTab("pesquisa"); }} /> : tab === "fornecedores" ? <SupplierPanel /> : (
       <>
       <p className="muted">Estimativa de custo landed. Confirme alíquotas por NCM e ICMS por estado com seu despachante ou contador.</p>
 
