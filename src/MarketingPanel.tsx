@@ -58,7 +58,10 @@ function drawFoto(ctx: CanvasRenderingContext2D, img: HTMLImageElement, w: numbe
   const s = Math.max(w / img.width, h / img.height);
   const dw = img.width * s;
   const dh = img.height * s;
+  // Realce leve: mais contraste e cor, para a foto ficar nítida em anúncio
+  ctx.filter = "contrast(1.12) saturate(1.18) brightness(0.98)";
   ctx.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh);
+  ctx.filter = "none";
   const g = ctx.createLinearGradient(0, h * 0.3, 0, h);
   g.addColorStop(0, "rgba(17,17,17,0)");
   g.addColorStop(0.55, "rgba(17,17,17,0.85)");
@@ -114,7 +117,14 @@ function drawDestaque(c: HTMLCanvasElement, o: Opts) {
 
   const titulo = (o.titulo.trim() || o.produto.trim() || "Seu produto").toUpperCase();
   ctx.font = font(900, w * 0.072);
+  // Sombra no título: continua legível sobre foto clara
+  ctx.shadowColor = "rgba(0,0,0,0.55)";
+  ctx.shadowBlur = w * 0.014;
+  ctx.shadowOffsetY = w * 0.004;
   y = drawRich(ctx, parseHighlight(titulo), x, y + w * 0.07, maxW, w * 0.082, maxY) + w * 0.01;
+  ctx.shadowColor = "transparent";
+  ctx.shadowBlur = 0;
+  ctx.shadowOffsetY = 0;
 
   if (o.preco && o.preco > 0) {
     ctx.fillStyle = YELLOW;
