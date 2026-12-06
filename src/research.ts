@@ -156,3 +156,38 @@ export function parseListingLines(text: string): Partial<Product>[] {
 export function alibabaSearchUrl(product: string): string {
   return "https://www.alibaba.com/trade/search?SearchText=" + encodeURIComponent(product.trim());
 }
+
+// Converte número escrito em inglês ("1,250.50") ou português ("1.250,50") ou simples ("10.50").
+export function parseNumber(raw: string): number | null {
+  let t = raw.trim();
+  if (!t) return null;
+  if (t.includes(",") && t.includes(".")) {
+    t = t.lastIndexOf(",") > t.lastIndexOf(".") ? t.replace(/\./g, "").replace(",", ".") : t.replace(/,/g, "");
+  } else if (t.includes(",")) {
+    t = /,\d{3}$/.test(t) ? t.replace(/,/g, "") : t.replace(",", ".");
+  }
+  const n = Number(t);
+  return Number.isFinite(n) ? n : null;
+}
+
+// Lê o texto copiado de uma página de produto do Alibaba (ou similar).
+// Preenche só o que encontrar: nome, preço FOB (menor faixa) e pedido mínimo. O resto fica para você revisar.
+export function parseProductPageText(text: string): { name?: string; fobUsdPerUnit?: number; moq?: number } {
+  const out: { name?: string; fobUsdPerUnit?: number; moq?: number } = {};
+  const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const name = lines.find((l) => l.length >= 8 && !/[$]/.test(l) && !/\bmin\.?\s*order|\bpedido\b|\bmoq\b|\bminimum order\b/i.test(l));
+  if (name) out.name = name.slice(0, 120);
+
+  const price = text.match(/(?:US\s*)?\$\s*([\d][\d.,]*)/i);
+  if (price) {
+    const n = parseNumber(price[1]);
+    if (n !== null && n > 0) out.fobUsdPerUnit = n;
+  }
+
+  const moq = text.match(/(?:min\.?\s*order|minimum order|pedido\s+m[ií]nimo|moq|quantidade\s+m[ií]nima)[^\d\n]{0,25}([\d][\d.,]*)/i);
+  if (moq) {
+    const n = parseNumber(moq[1]);
+    if (n !== null && n > 0) out.moq = Math.round(n);
+  }
+  return out;
+}

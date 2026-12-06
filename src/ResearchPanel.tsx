@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { alibabaSearchUrl, analyzeProduct, newProduct, parseListingLines, parsePrices, type Product, type SaleChannel } from "./research";
+import { alibabaSearchUrl, analyzeProduct, newProduct, parseListingLines, parsePrices, parseProductPageText, type Product, type SaleChannel } from "./research";
 import { exampleProducts } from "./examples";
 import { downloadFile, matchesQuery, toCsv } from "./utils";
 
@@ -26,6 +26,26 @@ export default function ResearchPanel() {
   const [q, setQ] = useState("");
   const [pasteText, setPasteText] = useState("");
   const [linkProduct, setLinkProduct] = useState("");
+  const [pageText, setPageText] = useState("");
+  const [pageUrl, setPageUrl] = useState("");
+
+  // Cria um produto a partir do texto copiado da página do fornecedor. Só preenche o que foi encontrado.
+  const importPageText = () => {
+    const found = parseProductPageText(pageText);
+    const missing = [found.fobUsdPerUnit === undefined ? "preço FOB" : null, found.moq === undefined ? "pedido mínimo" : null].filter(Boolean);
+    const p: Product = {
+      ...newProduct(crypto.randomUUID()),
+      name: found.name ?? "Produto do Alibaba",
+      alibabaUrl: pageUrl.trim(),
+      fobUsdPerUnit: found.fobUsdPerUnit ?? 0,
+      moq: found.moq ?? 1,
+      notes: missing.length ? `Não encontrado no texto colado: ${missing.join(" e ")}. Preencha antes de decidir.` : "Conferir FOB, MOQ e frete com o fornecedor.",
+    };
+    setList((l) => [...l, p]);
+    setSelId(p.id);
+    setPageText("");
+    setPageUrl("");
+  };
 
   const importListings = () => {
     const parsed = parseListingLines(pasteText);
@@ -81,6 +101,14 @@ export default function ResearchPanel() {
         Cole os dados que você coletar: preço e pedido mínimo do Alibaba e preços de concorrentes no Brasil (Mercado Livre, Shopee, Amazon etc.).
         O sistema calcula o custo de importação e a estimativa de lucro. Não há coleta automática: o Alibaba exige login e preços mudam com frequência.
       </p>
+
+      <div className="card" style={{ marginBottom: 16 }}>
+        <h2>Criar produto a partir da página do Alibaba</h2>
+        <p className="muted">Abra o produto no Alibaba, copie o texto da página (título, preço e pedido mínimo) e cole abaixo. O sistema preenche o que encontrar. Não acessamos o site automaticamente.</p>
+        <label>Link do produto (opcional)<input value={pageUrl} onChange={(e) => setPageUrl(e.target.value)} placeholder="https://www.alibaba.com/..." /></label>
+        <label>Texto copiado da página<textarea value={pageText} onChange={(e) => setPageText(e.target.value)} placeholder="Cole aqui o título, o preço e o pedido mínimo" /></label>
+        <button className="primary" onClick={importPageText} disabled={!pageText.trim()}>Criar produto</button>
+      </div>
 
       <div className="card" style={{ marginBottom: 16 }}>
         <h2>Premissas gerais</h2>

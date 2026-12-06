@@ -56,3 +56,28 @@ describe("anúncios colados", () => {
     expect(alibabaSearchUrl("scooter elétrica")).toBe("https://www.alibaba.com/trade/search?SearchText=scooter%20el%C3%A9trica");
   });
 });
+
+import { parseNumber, parseProductPageText } from "./research";
+
+describe("texto colado de página de produto", () => {
+  it("lê números em formato inglês e português", () => {
+    expect(parseNumber("1,250.50")).toBe(1250.5);
+    expect(parseNumber("1.250,50")).toBe(1250.5);
+    expect(parseNumber("10.50")).toBe(10.5);
+    expect(parseNumber("1,250")).toBe(1250);
+  });
+  it("pega a menor faixa de preço e o pedido mínimo", () => {
+    const r = parseProductPageText("Portable Mini Fan Handheld\nUS $10.50 - 12.00 / Piece\nMin. order: 100 pieces");
+    expect(r.fobUsdPerUnit).toBe(10.5);
+    expect(r.moq).toBe(100);
+    expect(r.name).toBe("Portable Mini Fan Handheld");
+  });
+  it("aceita pedido mínimo em português", () => {
+    expect(parseProductPageText("Ventilador\nUS$ 2,35\nPedido mínimo: 50 unidades").moq).toBe(50);
+  });
+  it("texto sem preço não inventa valores", () => {
+    const r = parseProductPageText("Produto sem preço visível");
+    expect(r.fobUsdPerUnit).toBeUndefined();
+    expect(r.moq).toBeUndefined();
+  });
+});
