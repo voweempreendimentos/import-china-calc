@@ -115,3 +115,44 @@ export function newProduct(id: string): Product {
     expensesBrl: 0, packagingBrlPerUnit: 0, taxOnSalePct: 0, competitorPricesBrl: [], notes: "",
   };
 }
+
+/** Primeiro número de um texto de preço: "US$ 2,78", "$2.78-3.38", "2,78". Retorna o menor valor da faixa. */
+export function firstPrice(text: string): number | null {
+  const m = text.replace(/US\$|\$|R\$/gi, "").match(/\d+(?:[.,]\d+)?/g);
+  if (!m) return null;
+  const raw = m[0];
+  // Se houver ponto e vírgula, o último é o decimal. Se houver só um, ele é o decimal.
+  const num = raw.includes(",") && raw.includes(".")
+    ? Number(raw.replace(/\./g, "").replace(",", "."))
+    : Number(raw.replace(",", "."));
+  return Number.isFinite(num) ? num : null;
+}
+
+/** Lê anúncios colados, uma linha por anúncio, campos separados por ; ou tab:
+ *  nome; preço FOB (USD); pedido mínimo; prazo (dias); fornecedor; link
+ */
+export function parseListingLines(text: string): Partial<Product>[] {
+  return text
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean)
+    .map((line) => {
+      const parts = line.split(/\t|;/).map((x) => x.trim());
+      const [name = "", fob = "", moq = "", lead = "", supplier = "", link = ""] = parts;
+      const moqNum = Number((moq.match(/\d+/) ?? ["1"])[0]);
+      const leadNum = (lead.match(/\d+/) ?? [""])[0];
+      return {
+        name,
+        fobUsdPerUnit: firstPrice(fob) ?? 0,
+        moq: Number.isFinite(moqNum) && moqNum > 0 ? moqNum : 1,
+        alibabaUrl: /^https?:\/\//.test(link) ? link : "",
+        notes: [supplier && `Fornecedor: ${supplier}`, leadNum && `Prazo: ${leadNum} dias`].filter(Boolean).join(" · "),
+      };
+    })
+    .filter((p) => p.name);
+}
+
+/** Link de busca pública no Alibaba.com para um produto. Abrir manualmente; não faz coleta. */
+export function alibabaSearchUrl(product: string): string {
+  return "https://www.alibaba.com/trade/search?SearchText=" + encodeURIComponent(product.trim());
+}

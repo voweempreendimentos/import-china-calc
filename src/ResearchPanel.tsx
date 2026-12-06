@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { analyzeProduct, newProduct, parsePrices, type Product, type SaleChannel } from "./research";
+import { alibabaSearchUrl, analyzeProduct, newProduct, parseListingLines, parsePrices, type Product, type SaleChannel } from "./research";
 import { exampleProducts } from "./examples";
 import { downloadFile, matchesQuery, toCsv } from "./utils";
 
@@ -24,6 +24,17 @@ export default function ResearchPanel() {
   const [channel, setChannel] = useState<SaleChannel>({ name: "Mercado Livre", feePct: 14, adsPct: 5 });
   const [priceText, setPriceText] = useState("");
   const [q, setQ] = useState("");
+  const [pasteText, setPasteText] = useState("");
+  const [linkProduct, setLinkProduct] = useState("");
+
+  const importListings = () => {
+    const parsed = parseListingLines(pasteText);
+    if (parsed.length === 0) return;
+    const created = parsed.map((p) => ({ ...newProduct(crypto.randomUUID()), ...p }));
+    setList((l) => [...l, ...created]);
+    setPasteText("");
+    alert(`${created.length} produto(s) criados. Revise moq, frete e impostos antes de decidir.`);
+  };
 
   const exportCsv = () => {
     const rows = analyses.map(({ p, a }) => [p.name, p.alibabaUrl, p.fobUsdPerUnit, p.moq, a.landedPerUnit.toFixed(2), a.medianPriceBrl?.toFixed(2) ?? "", a.netPerUnit?.toFixed(2) ?? "", a.marginPct?.toFixed(1) ?? "", a.roiPct?.toFixed(1) ?? "", a.lotInvestment.toFixed(2), a.lotProfit?.toFixed(2) ?? ""]);
@@ -70,6 +81,18 @@ export default function ResearchPanel() {
         </div>
         <label>Mídia/anúncios sobre a venda (%)<input type="number" step="any" value={channel.adsPct} onChange={(e) => setChannel({ ...channel, adsPct: num(e.target.value) })} /></label>
         <p className="muted">Comissão e mídia são estimativas: confira a tabela atual do canal antes de decidir.</p>
+      </div>
+
+      <div className="card" style={{ marginBottom: 16 }}>
+        <h2>Importar anúncios do Alibaba (colar)</h2>
+        <p className="muted">Copie as linhas da página do Alibaba e cole aqui, uma por linha, nesta ordem: nome; preço FOB (USD); pedido mínimo; prazo em dias; fornecedor; link. Campos separados por ponto e vírgula ou tab.</p>
+        <textarea value={pasteText} onChange={(e) => setPasteText(e.target.value)} placeholder={"Kit silicone 12 peças;US$ 2,78-3,38;100;15;Ningbo X;https://www.alibaba.com/product-detail/..."} />
+        <p><button onClick={importListings} disabled={!pasteText.trim()}>Criar produtos a partir das linhas</button></p>
+        <h3>Buscar no Alibaba (abre no seu navegador)</h3>
+        <div className="row">
+          <label>Produto<input value={linkProduct} onChange={(e) => setLinkProduct(e.target.value)} placeholder="ex.: kit silicone utensílios" /></label>
+          <label>&nbsp;<a href={linkProduct.trim() ? alibabaSearchUrl(linkProduct) : undefined} target="_blank" rel="noreferrer" aria-disabled={!linkProduct.trim()}>Abrir busca no Alibaba.com</a></label>
+        </div>
       </div>
 
       {!sel && (
