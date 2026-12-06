@@ -8,6 +8,7 @@ import ProspectPanel from "./ProspectPanel";
 import SalesFunnelPanel from "./SalesFunnelPanel";
 import ProcessPanel from "./ProcessPanel";
 import RadarPanel from "./RadarPanel";
+import Overview from "./Overview";
 import { sendToResearch } from "./radar";
 import { downloadFile } from "./utils";
 import { exportBackup, importBackup } from "./utils";
@@ -16,7 +17,25 @@ const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", curren
 const num = (v: number) => v.toLocaleString("pt-BR", { maximumFractionDigits: 2 });
 
 type NumKey = Exclude<keyof ImportInput, "seaFreight">;
-type Tab = "calc" | "fornecedores" | "missao" | "pesquisa" | "prospeccao" | "funil" | "processos" | "radar";
+type Tab = "visao" | "calc" | "fornecedores" | "missao" | "pesquisa" | "prospeccao" | "funil" | "processos" | "radar";
+
+const navGroups: { label: string; items: { key: Tab; label: string }[] }[] = [
+  { label: "Painel", items: [{ key: "visao", label: "Visão geral" }] },
+  { label: "Operação", items: [{ key: "processos", label: "Processos" }, { key: "fornecedores", label: "Fornecedores" }, { key: "missao", label: "Missão China" }] },
+  { label: "Comercial", items: [{ key: "radar", label: "Radar de produtos" }, { key: "pesquisa", label: "Pesquisa de produtos" }, { key: "prospeccao", label: "Prospecção" }, { key: "funil", label: "Funil de vendas" }] },
+  { label: "Ferramentas", items: [{ key: "calc", label: "Calculadora de custo" }] },
+];
+const pageTitle: Record<Tab, [string, string]> = {
+  visao: ["Visão geral", "Resumo da operação, vendas e prospecção"],
+  calc: ["Calculadora de custo", "Custo landed: produto, impostos e frete"],
+  fornecedores: ["Fornecedores", "Cadastro, cotações e checklist de homologação"],
+  missao: ["Missão China", "Custos e calendário da missão"],
+  pesquisa: ["Pesquisa de produtos", "Custo na China × preço no Brasil × lucro estimado"],
+  radar: ["Radar de produtos", "Sinais de tendência em marketplaces"],
+  prospeccao: ["Prospecção", "Empresas que importam ou querem importar"],
+  funil: ["Funil de vendas", "Conversão por etapa e resultado por produto"],
+  processos: ["Processos de importação", "Etapas, documentos e estoque por lote"],
+};
 
 function Field({ label, value, onChange, step = "any" }: {
   label: string; value: number; onChange: (v: number) => void; step?: string;
@@ -31,7 +50,7 @@ function Field({ label, value, onChange, step = "any" }: {
 }
 
 export default function App() {
-  const [tab, setTab] = useState<Tab>("calc");
+  const [tab, setTab] = useState<Tab>("visao");
   const [input, setInput] = useState<ImportInput>(defaultInput);
   const [presetId, setPresetId] = useState<string>("");
   const [compare, setCompare] = useState(false);
@@ -49,10 +68,25 @@ export default function App() {
   };
 
   return (
-    <div className="wrap">
-      <header className="app-header">
-        <p className="brand">Importação China</p>
-        <p className="tag">Calculadora, pesquisa, fornecedores e funis para importação direta</p>
+    <div className="app">
+      <aside className="side">
+        <div className="side-brand"><span className="logo" />Importação China<small>Trading e assessoria de importação</small></div>
+        {navGroups.map((g) => (
+          <div className="side-group" key={g.label}>
+            <div className="side-label">{g.label}</div>
+            {g.items.map((it) => (
+              <button key={it.key} className={`side-link ${tab === it.key ? "on" : ""}`} onClick={() => setTab(it.key)}>{it.label}</button>
+            ))}
+          </div>
+        ))}
+        <div className="side-foot">Dados ficam neste navegador. Use Exportar backup para guardar uma cópia.</div>
+      </aside>
+      <div className="main">
+      <header className="topbar">
+        <div>
+          <h1>{pageTitle[tab][0]}</h1>
+          <p className="muted">{pageTitle[tab][1]}</p>
+        </div>
         <div className="actions">
           <button onClick={() => downloadFile("backup-importacao.json", exportBackup(), "application/json")}>Exportar backup</button>
           <label className="file-btn">Importar backup
@@ -66,18 +100,9 @@ export default function App() {
           <button onClick={() => window.print()}>Imprimir / salvar PDF</button>
         </div>
       </header>
-      <nav className="tabs">
-        <button className={tab === "calc" ? "on" : ""} onClick={() => setTab("calc")}>Calculadora</button>
-        <button className={tab === "fornecedores" ? "on" : ""} onClick={() => setTab("fornecedores")}>Fornecedores</button>
-        <button className={tab === "missao" ? "on" : ""} onClick={() => setTab("missao")}>Missão China</button>
-        <button className={tab === "pesquisa" ? "on" : ""} onClick={() => setTab("pesquisa")}>Pesquisa de produtos</button>
-        <button className={tab === "prospeccao" ? "on" : ""} onClick={() => setTab("prospeccao")}>Prospecção</button>
-        <button className={tab === "funil" ? "on" : ""} onClick={() => setTab("funil")}>Funil de vendas</button>
-        <button className={tab === "processos" ? "on" : ""} onClick={() => setTab("processos")}>Processos</button>
-        <button className={tab === "radar" ? "on" : ""} onClick={() => setTab("radar")}>Radar de produtos</button>
-      </nav>
+      <div className="wrap">
 
-      {tab === "missao" ? <MissionPanel /> : tab === "pesquisa" ? <ResearchPanel /> : tab === "prospeccao" ? <ProspectPanel /> : tab === "funil" ? <SalesFunnelPanel /> : tab === "processos" ? <ProcessPanel /> : tab === "radar" ? <RadarPanel onAnalyze={(item) => { sendToResearch(item); setTab("pesquisa"); }} /> : tab === "fornecedores" ? <SupplierPanel /> : (
+      {tab === "visao" ? <Overview /> : tab === "missao" ? <MissionPanel /> : tab === "pesquisa" ? <ResearchPanel /> : tab === "prospeccao" ? <ProspectPanel /> : tab === "funil" ? <SalesFunnelPanel /> : tab === "processos" ? <ProcessPanel /> : tab === "radar" ? <RadarPanel onAnalyze={(item) => { sendToResearch(item); setTab("pesquisa"); }} /> : tab === "fornecedores" ? <SupplierPanel /> : (
       <>
       <p className="muted">Estimativa de custo landed. Confirme alíquotas por NCM e ICMS por estado com seu despachante ou contador.</p>
 
@@ -183,6 +208,8 @@ export default function App() {
       </p>
       </>
       )}
+      </div>
+      </div>
     </div>
   );
 }

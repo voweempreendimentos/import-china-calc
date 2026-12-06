@@ -1,14 +1,14 @@
 /* ===== Tokens ===== */
 :root {
-  --bg: #f5f7f8;
+  --bg: #f2f4f7;
   --surface: #ffffff;
   --surface-2: #f7f9fa;
   --text: #1d2939;
   --muted: #6b7280;
   --border: #e3e8e6;
-  --primary: #2b6f62;
+  --primary: #1e4a7a;
   --primary-ink: #ffffff;
-  --primary-soft: #e6f1ee;
+  --primary-soft: #e8eef6;
   --success: #067647;
   --success-soft: #ecfdf3;
   --warning: #b54708;
@@ -28,9 +28,9 @@
     --text: #e6eaf5;
     --muted: #97a0b8;
     --border: #26304d;
-    --primary: #5fb8a5;
-    --primary-ink: #0b1a17;
-    --primary-soft: #14302a;
+    --primary: #7fa8d9;
+    --primary-ink: #0a1628;
+    --primary-soft: #15263d;
     --success: #6ce9a6;
     --success-soft: #0f2e22;
     --warning: #fdb022;
@@ -47,9 +47,9 @@
   --text: #e6eaf5;
   --muted: #97a0b8;
   --border: #26304d;
-  --primary: #5fb8a5;
-  --primary-ink: #0b1a17;
-  --primary-soft: #14302a;
+  --primary: #7fa8d9;
+  --primary-ink: #0a1628;
+  --primary-soft: #15263d;
   --success: #6ce9a6;
   --success-soft: #0f2e22;
   --warning: #fdb022;
@@ -228,3 +228,60 @@ header.app-header .brand::before {
 }
 .stats > div { background: var(--surface); }
 .bar { height: 6px; margin-top: 8px; }
+
+/* ===== Layout de sistema: menu lateral + barra superior ===== */
+.app { display: flex; min-height: 100vh; }
+.side {
+  width: 240px; flex: 0 0 240px; background: #0f2540; color: #c9d6e8;
+  padding: 18px 12px; position: sticky; top: 0; height: 100vh; overflow-y: auto;
+}
+.side-brand { color: #fff; font-weight: 700; font-size: 1rem; padding: 6px 10px 18px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.side-brand small { flex-basis: 100%; color: #8ea3c0; font-weight: 400; font-size: 0.75rem; margin-top: 2px; }
+.logo { width: 22px; height: 22px; border-radius: 6px; background: #5b8fd0; display: inline-block; }
+.side-group { margin-bottom: 14px; }
+.side-label { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.08em; color: #7f93b0; padding: 0 10px 6px; }
+.side-link {
+  display: block; width: 100%; text-align: left; background: transparent; border: 0; color: #c9d6e8;
+  padding: 8px 10px; border-radius: 7px; font: inherit; font-size: 0.9rem; cursor: pointer;
+}
+.side-link:hover { background: #17335a; color: #fff; }
+.side-link.on { background: #5b8fd0; color: #fff; font-weight: 600; }
+.side-foot { font-size: 0.74rem; color: #7f93b0; padding: 16px 10px 0; line-height: 1.4; border-top: 1px solid #1d3558; margin-top: 12px; }
+
+.main { flex: 1; min-width: 0; }
+.topbar {
+  background: var(--surface); border-bottom: 1px solid var(--border); padding: 18px 28px;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+}
+.topbar h1 { margin: 0; font-size: 1.25rem; }
+.topbar p { margin: 2px 0 0; }
+.topbar .actions { margin-top: 0; }
+.main .wrap { max-width: 1180px; padding: 22px 28px 48px; margin: 0; }
+
+.kpis { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 16px; }
+@media (min-width: 900px) { .kpis { grid-template-columns: repeat(5, 1fr); } }
+.kpi { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; }
+.kpi-label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; }
+.kpi-value { font-size: 1.7rem; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--primary); }
+.kpi-sub { font-size: 0.78rem; color: var(--muted); }
+
+.badge { display: inline-block; font-size: 0.75rem; font-weight: 600; padding: 2px 8px; border-radius: 999px; }
+.badge.ok { background: var(--success-soft); color: var(--success); }
+.badge.warn { background: var(--warning-soft); color: var(--warning); }
+
+@media (max-width: 860px) {
+  .app { flex-direction: column; }
+  .side { width: 100%; flex: none; height: auto; position: static; display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 12px; }
+  .side-brand { width: 100%; padding: 0 0 6px; }
+  .side-group { margin: 0; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+  .side-label { padding: 0 4px 0 0; }
+  .side-link { width: auto; }
+  .side-foot { display: none; }
+  .topbar { padding: 14px 16px; }
+  .main .wrap { padding: 16px 16px 40px; }
+}
+
+/* Especificidade para o menu lateral vencer a regra genérica de botão */
+.side .side-link:hover:not(:disabled), .side .side-link.on:not(:disabled) { background: #17335a; border-color: transparent; color: #fff; }
+.side .side-link.on:not(:disabled) { background: #5b8fd0; }
+a { color: var(--primary); }
