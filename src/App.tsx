@@ -8,6 +8,7 @@ import ProspectPanel from "./ProspectPanel";
 import SalesFunnelPanel from "./SalesFunnelPanel";
 import ProcessPanel from "./ProcessPanel";
 import RadarPanel from "./RadarPanel";
+import { sendToResearch } from "./radar";
 import { downloadFile } from "./utils";
 import { exportBackup, importBackup } from "./utils";
 
@@ -76,7 +77,7 @@ export default function App() {
         <button className={tab === "radar" ? "on" : ""} onClick={() => setTab("radar")}>Radar de produtos</button>
       </nav>
 
-      {tab === "missao" ? <MissionPanel /> : tab === "pesquisa" ? <ResearchPanel /> : tab === "prospeccao" ? <ProspectPanel /> : tab === "funil" ? <SalesFunnelPanel /> : tab === "processos" ? <ProcessPanel /> : tab === "radar" ? <RadarPanel /> : tab === "fornecedores" ? <SupplierPanel /> : (
+      {tab === "missao" ? <MissionPanel /> : tab === "pesquisa" ? <ResearchPanel /> : tab === "prospeccao" ? <ProspectPanel /> : tab === "funil" ? <SalesFunnelPanel /> : tab === "processos" ? <ProcessPanel /> : tab === "radar" ? <RadarPanel onAnalyze={(item) => { sendToResearch(item); setTab("pesquisa"); }} /> : tab === "fornecedores" ? <SupplierPanel /> : (
       <>
       <p className="muted">Estimativa de custo landed. Confirme alíquotas por NCM e ICMS por estado com seu despachante ou contador.</p>
 

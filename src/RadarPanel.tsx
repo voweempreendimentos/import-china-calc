@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
-import { radarCategories, radarItems, radarSources, googleSearchUrl } from "./radar";
+import { radarCategories, radarItems, radarSources, googleSearchUrl, type RadarItem } from "./radar";
 import { alibabaSearchUrl } from "./research";
 
-export default function RadarPanel() {
+export default function RadarPanel({ onAnalyze }: { onAnalyze: (item: RadarItem) => void }) {
   const [cat, setCat] = useState("");
   const [q, setQ] = useState("");
 
@@ -61,6 +61,7 @@ export default function RadarPanel() {
             <div className="actions">
               <a href={googleSearchUrl(i.name)} target="_blank" rel="noreferrer">Buscar no Google</a>
               <a href={alibabaSearchUrl(i.name)} target="_blank" rel="noreferrer">Buscar no Alibaba</a>
+              <button onClick={() => onAnalyze(i)}>Analisar custo</button>
             </div>
           </div>
         ))}

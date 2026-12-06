@@ -43,6 +43,23 @@ export default function ResearchPanel() {
 
   useEffect(() => save(list), [list]);
 
+  // Recebe um item enviado pelo Radar de produtos (uma vez, ao abrir a aba)
+  useEffect(() => {
+    let raw: string | null = null;
+    try { raw = localStorage.getItem("import-calc-radar-pick"); localStorage.removeItem("import-calc-radar-pick"); } catch { return; }
+    if (!raw) return;
+    try {
+      const pick = JSON.parse(raw) as { name: string; category: string; notes: string; certification: string };
+      const p: Product = {
+        ...newProduct(crypto.randomUUID()),
+        name: pick.name,
+        notes: `Vindo do Radar (${pick.category}). ${pick.notes} Certificação: ${pick.certification}. Preencha FOB, lote, frete e preços de venda antes de decidir.`,
+      };
+      setList((l) => [...l, p]);
+      setSelId(p.id);
+    } catch { /* dado inválido: ignora */ }
+  }, []);
+
   const sel = list.find((p) => p.id === selId) ?? null;
   const update = (patch: Partial<Product>) => setList((l) => l.map((p) => (p.id === selId ? { ...p, ...patch } : p)));
   const analyses = useMemo(

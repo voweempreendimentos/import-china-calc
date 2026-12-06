@@ -58,3 +58,9 @@ export const radarCategories = Array.from(new Set(radarItems.map((i) => i.catego
 export function googleSearchUrl(name: string): string {
   return `https://www.google.com/search?q=${encodeURIComponent(name + " mais vendidos Brasil")}`;
 }
+
+export const RADAR_PICK_KEY = "import-calc-radar-pick";
+
+export function sendToResearch(item: RadarItem): void {
+  try { localStorage.setItem(RADAR_PICK_KEY, JSON.stringify({ name: item.name, category: item.category, notes: item.notes, certification: item.certification })); } catch { /* indisponível */ }
+}
