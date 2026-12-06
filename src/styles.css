@@ -1,22 +1,22 @@
 /* ===== Tokens ===== */
 :root {
-  --bg: #f4f6fb;
+  --bg: #f5f7f8;
   --surface: #ffffff;
-  --surface-2: #f8fafc;
-  --text: #101828;
-  --muted: #667085;
-  --border: #e4e7ec;
-  --primary: #3b5bdb;
+  --surface-2: #f7f9fa;
+  --text: #1d2939;
+  --muted: #6b7280;
+  --border: #e3e8e6;
+  --primary: #2b6f62;
   --primary-ink: #ffffff;
-  --primary-soft: #eef2ff;
+  --primary-soft: #e6f1ee;
   --success: #067647;
   --success-soft: #ecfdf3;
   --warning: #b54708;
   --warning-soft: #fffaeb;
   --danger: #b42318;
   --danger-soft: #fef3f2;
-  --radius: 12px;
-  --shadow: 0 1px 2px rgba(16, 24, 40, 0.06), 0 1px 3px rgba(16, 24, 40, 0.08);
+  --radius: 10px;
+  --shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
   color-scheme: light;
 }
 
@@ -28,9 +28,9 @@
     --text: #e6eaf5;
     --muted: #97a0b8;
     --border: #26304d;
-    --primary: #7d93ff;
-    --primary-ink: #0b1020;
-    --primary-soft: #1d2a52;
+    --primary: #5fb8a5;
+    --primary-ink: #0b1a17;
+    --primary-soft: #14302a;
     --success: #6ce9a6;
     --success-soft: #0f2e22;
     --warning: #fdb022;
@@ -47,9 +47,9 @@
   --text: #e6eaf5;
   --muted: #97a0b8;
   --border: #26304d;
-  --primary: #7d93ff;
-  --primary-ink: #0b1020;
-  --primary-soft: #1d2a52;
+  --primary: #5fb8a5;
+  --primary-ink: #0b1a17;
+  --primary-soft: #14302a;
   --success: #6ce9a6;
   --success-soft: #0f2e22;
   --warning: #fdb022;
@@ -90,20 +90,15 @@ p { margin: 0 0 10px; }
 .row { display: grid; grid-template-columns: 1fr; gap: 10px; }
 @media (min-width: 560px) { .row { grid-template-columns: 1fr 1fr; } }
 
-/* ===== Navigation ===== */
-.tabs {
-  display: flex; gap: 6px; margin: 0 0 20px; padding: 6px;
-  background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
-  overflow-x: auto; scrollbar-width: thin;
-  -webkit-overflow-scrolling: touch;
-}
+/* ===== Navigation (chips, como os filtros do Radar Licitações) ===== */
+.tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 20px; }
 .tabs button {
-  flex: 0 0 auto; border: 0; background: transparent; color: var(--muted);
-  padding: 8px 14px; border-radius: 10px; font: inherit; font-weight: 550; cursor: pointer;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  padding: 7px 14px; border-radius: 999px; font: inherit; font-size: 0.875rem; font-weight: 550; cursor: pointer;
   white-space: nowrap;
 }
-.tabs button:hover { color: var(--text); background: var(--surface-2); }
-.tabs button.on { background: var(--primary); color: var(--primary-ink); }
+.tabs button:hover { background: var(--surface-2); }
+.tabs button.on { background: var(--primary); border-color: var(--primary); color: var(--primary-ink); }
 
 /* ===== Cards ===== */
 .card {
@@ -221,3 +216,15 @@ tr.total td.v { color: var(--primary); }
   .wrap { max-width: none; padding: 0; }
   .grid { grid-template-columns: 1fr !important; }
 }
+
+/* ===== Cabeçalho (faixa branca com marca) ===== */
+header.app-header {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 14px 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+}
+header.app-header .brand::before {
+  content: ""; display: inline-block; width: 20px; height: 20px; border-radius: 6px;
+  background: var(--primary); margin-right: 8px; vertical-align: -4px;
+}
+.stats > div { background: var(--surface); }
+.bar { height: 6px; margin-top: 8px; }
