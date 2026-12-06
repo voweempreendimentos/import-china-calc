@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { brandNameIdeas, scoreCandidate, dueContacts, countByContactStage, repSearchLinks, newContact, roadmap, type Candidate, type Contact } from "./privateLabel";
+import { brandNameIdeas, scoreCandidate, repSearchLinks, roadmap, type Candidate } from "./privateLabel";
 
 const base: Candidate = { id: "x", name: "x", demand: 3, marginPct: 20, certRisk: 3, competition: 3, brandRisk: false, supplierReady: false, notes: "" };
 
@@ -35,17 +35,7 @@ describe("nomes de marca", () => {
   });
 });
 
-describe("prospecção de representantes", () => {
-  const mk = (over: Partial<Contact>): Contact => ({ ...newContact("1"), ...over });
-  it("follow-up vencido exclui fechados e descartados", () => {
-    const list = [mk({ nextDate: "2026-01-01" }), mk({ nextDate: "2026-01-01", stage: "fechado" }), mk({ nextDate: "2099-01-01" }), mk({ nextDate: "" })];
-    expect(dueContacts(list, "2026-06-01").length).toBe(1);
-  });
-  it("conta por etapa com todas as etapas", () => {
-    const c = countByContactStage([mk({ stage: "contatado" }), mk({ stage: "contatado" })]);
-    expect(c.contatado).toBe(2);
-    expect(c["a contatar"]).toBe(0);
-  });
+describe("busca de representantes", () => {
   it("gera links de busca codificados", () => {
     const l = repSearchLinks("Fone de ouvido", "SP");
     expect(l.length).toBe(4);

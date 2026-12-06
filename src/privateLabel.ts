@@ -73,46 +73,6 @@ export function scoreCandidate(c: Candidate): { score: number; flags: string[] }
   return { score: Math.round(clamp(score, 0, 100)), flags };
 }
 
-export type ContactKind = "representante" | "distribuidor" | "atacado" | "varejo" | "marketplace";
-export const contactKindLabels: Record<ContactKind, string> = {
-  representante: "Representante comercial",
-  distribuidor: "Distribuidor",
-  atacado: "Atacadista",
-  varejo: "Varejo / loja",
-  marketplace: "Vendedor em marketplace",
-};
-export const contactStages = ["a contatar", "contatado", "interessado", "negociando", "fechado", "descartado"] as const;
-export type ContactStage = (typeof contactStages)[number];
-
-export interface Contact {
-  id: string;
-  name: string;
-  company: string;
-  kind: ContactKind;
-  region: string;
-  product: string;
-  phone: string;
-  email: string;
-  stage: ContactStage;
-  nextAction: string;
-  nextDate: string;   // AAAA-MM-DD
-  notes: string;
-}
-
-export function newContact(id: string): Contact {
-  return { id, name: "", company: "", kind: "representante", region: "", product: "", phone: "", email: "", stage: "a contatar", nextAction: "", nextDate: "", notes: "" };
-}
-
-export function dueContacts(list: Contact[], today: string): Contact[] {
-  return list.filter((c) => c.nextDate !== "" && c.nextDate <= today && c.stage !== "fechado" && c.stage !== "descartado");
-}
-
-export function countByContactStage(list: Contact[]): Record<ContactStage, number> {
-  const out = Object.fromEntries(contactStages.map((s) => [s, 0])) as Record<ContactStage, number>;
-  for (const c of list) out[c.stage] += 1;
-  return out;
-}
-
 // Buscas no Google para achar representantes, distribuidores e fabricantes. Os resultados precisam ser conferidos.
 export function repSearchLinks(product: string, region: string): { label: string; url: string }[] {
   const p = product.trim() || "produto";

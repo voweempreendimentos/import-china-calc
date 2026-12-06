@@ -1,15 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
-import {
-  roadmap, brandNameIdeas, brandChecks, scoreCandidate, contactKindLabels, contactStages,
-  newContact, dueContacts, countByContactStage, repSearchLinks,
-  type Candidate, type Contact, type ContactKind, type ContactStage,
-} from "./privateLabel";
+import { roadmap, brandNameIdeas, brandChecks, scoreCandidate, repSearchLinks, type Candidate } from "./privateLabel";
 
 const K = {
   road: "import-calc-pl-roadmap",
   cand: "import-calc-pl-candidates",
   brands: "import-calc-pl-brands",
-  contacts: "import-calc-pl-contacts",
 };
 
 function load<T>(key: string, fallback: T): T {
@@ -24,24 +19,21 @@ const sections: { key: Section; label: string }[] = [
   { key: "roteiro", label: "O que fazer" },
   { key: "produtos", label: "Pesquisa de produtos" },
   { key: "marcas", label: "Sugestão de marcas" },
-  { key: "contatos", label: "Clientes e representantes" },
+  { key: "contatos", label: "Representantes" },
 ];
 
 const brDate = (iso: string) => (iso ? iso.split("-").reverse().join("/") : "—");
 
 export default function PrivateLabelPanel() {
   const [sec, setSec] = useState<Section>("roteiro");
-  const today = new Date().toISOString().slice(0, 10);
 
   const [done, setDone] = useState<Record<string, boolean>>(() => load(K.road, {}));
   const [cands, setCands] = useState<Candidate[]>(() => load(K.cand, []));
   const [brands, setBrands] = useState<string[]>(() => load(K.brands, []));
-  const [contacts, setContacts] = useState<Contact[]>(() => load(K.contacts, []));
 
   useEffect(() => save(K.road, done), [done]);
   useEffect(() => save(K.cand, cands), [cands]);
   useEffect(() => save(K.brands, brands), [brands]);
-  useEffect(() => save(K.contacts, contacts), [contacts]);
 
   return (
     <div>
@@ -72,7 +64,7 @@ export default function PrivateLabelPanel() {
 
       {sec === "produtos" && <ProductSection cands={cands} setCands={setCands} />}
       {sec === "marcas" && <BrandSection brands={brands} setBrands={setBrands} />}
-      {sec === "contatos" && <ContactSection contacts={contacts} setContacts={setContacts} today={today} />}
+      {sec === "contatos" && <RepSection />}
     </div>
   );
 }
@@ -195,96 +187,23 @@ function BrandSection({ brands, setBrands }: { brands: string[]; setBrands: (b: 
   );
 }
 
-function ContactSection({ contacts, setContacts, today }: { contacts: Contact[]; setContacts: (c: Contact[]) => void; today: string }) {
+function RepSection() {
   const [product, setProduct] = useState("");
   const [region, setRegion] = useState("");
-  const [f, setF] = useState(newContact(""));
-  const due = dueContacts(contacts, today);
-  const byStage = countByContactStage(contacts);
-
-  const add = () => {
-    if (!f.company.trim() && !f.name.trim()) return;
-    setContacts([...contacts, { ...f, id: crypto.randomUUID(), product: f.product || product, region: f.region || region }]);
-    setF(newContact(""));
-  };
-  const setStage = (id: string, stage: ContactStage) => setContacts(contacts.map((c) => (c.id === id ? { ...c, stage } : c)));
-
   return (
-    <div>
-      <div className="card" style={{ marginBottom: 16 }}>
-        <h2>Onde encontrar representantes e clientes</h2>
-        <div className="row">
-          <label>Produto<input value={product} onChange={(e) => setProduct(e.target.value)} placeholder="ex.: suporte para celular" /></label>
-          <label>Região (cidade ou estado)<input value={region} onChange={(e) => setRegion(e.target.value)} placeholder="ex.: São Paulo" /></label>
-        </div>
-        <div className="actions">
-          {repSearchLinks(product, region).map((l) => (
-            <a key={l.label} href={l.url} target="_blank" rel="noreferrer">{l.label}</a>
-          ))}
-        </div>
-        <p className="muted" style={{ marginTop: 10 }}>Os resultados são sites públicos. Antes de contatar, confirme o CNPJ e se a empresa atua no seu segmento. Use o contato só para tratar a proposta.</p>
+    <div className="card">
+      <h2>Buscar representantes e distribuidores</h2>
+      <p className="muted">Os contatos ficam na aba Prospecção, com o perfil "Representante / distribuidor". Use as buscas abaixo para encontrar.</p>
+      <div className="row">
+        <label>Produto<input value={product} onChange={(e) => setProduct(e.target.value)} placeholder="ex.: suporte para celular" /></label>
+        <label>Região (cidade ou estado)<input value={region} onChange={(e) => setRegion(e.target.value)} placeholder="ex.: São Paulo" /></label>
       </div>
-
-      <div className="grid">
-        <div className="card">
-          <h2>Cadastrar contato</h2>
-          <div className="row">
-            <label>Empresa<input value={f.company} onChange={(e) => setF({ ...f, company: e.target.value })} /></label>
-            <label>Pessoa de contato<input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
-            <label>Tipo
-              <select value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value as ContactKind })}>
-                {(Object.keys(contactKindLabels) as ContactKind[]).map((k) => <option key={k} value={k}>{contactKindLabels[k]}</option>)}
-              </select>
-            </label>
-            <label>Região<input value={f.region} onChange={(e) => setF({ ...f, region: e.target.value })} /></label>
-            <label>Telefone<input value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></label>
-            <label>E-mail<input value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></label>
-            <label>Próxima ação<input value={f.nextAction} onChange={(e) => setF({ ...f, nextAction: e.target.value })} placeholder="ex.: enviar catálogo" /></label>
-            <label>Data da próxima ação<input type="date" value={f.nextDate} onChange={(e) => setF({ ...f, nextDate: e.target.value })} /></label>
-          </div>
-          <label>Observações<textarea value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} /></label>
-          <button className="primary" onClick={add} disabled={!f.company.trim() && !f.name.trim()}>Adicionar contato</button>
-        </div>
-
-        <div className="card">
-          <h2>Funil de contatos</h2>
-          <p><span className="badge warn">{due.length} follow-up(s) vencido(s)</span></p>
-          {contactStages.map((s) => (
-            <div key={s} style={{ marginBottom: 8 }}>
-              <div className="muted" style={{ display: "flex", justifyContent: "space-between" }}><span>{s}</span><span>{byStage[s]}</span></div>
-              <div className="bar"><div style={{ width: contacts.length ? `${(byStage[s] / contacts.length) * 100}%` : "0%" }} /></div>
-            </div>
-          ))}
-        </div>
+      <div className="actions">
+        {repSearchLinks(product, region).map((l) => (
+          <a key={l.label} href={l.url} target="_blank" rel="noreferrer">{l.label}</a>
+        ))}
       </div>
-
-      <div className="card" style={{ marginTop: 16 }}>
-        <h2>Contatos ({contacts.length})</h2>
-        {contacts.length === 0 && <p className="muted">Nenhum contato cadastrado.</p>}
-        {contacts.length > 0 && (
-          <table className="responsive">
-            <thead><tr><td>Empresa / pessoa</td><td>Tipo</td><td>Etapa</td><td>Próxima ação</td><td></td></tr></thead>
-            <tbody>
-              {contacts.map((c) => {
-                const overdue = c.nextDate !== "" && c.nextDate <= today && c.stage !== "fechado" && c.stage !== "descartado";
-                return (
-                  <tr key={c.id}>
-                    <td><strong>{c.company || "(sem empresa)"}</strong><div className="muted">{c.name}{c.region ? ` · ${c.region}` : ""}</div>{c.phone && <div className="muted">{c.phone}</div>}</td>
-                    <td>{contactKindLabels[c.kind]}</td>
-                    <td>
-                      <select value={c.stage} onChange={(e) => setStage(c.id, e.target.value as ContactStage)}>
-                        {contactStages.map((s) => <option key={s} value={s}>{s}</option>)}
-                      </select>
-                    </td>
-                    <td>{c.nextAction || "—"}<div className={overdue ? "badge warn" : "muted"}>{brDate(c.nextDate)}</div></td>
-                    <td><button className="link" onClick={() => setContacts(contacts.filter((x) => x.id !== c.id))}>remover</button></td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        )}
-      </div>
+      <p className="muted" style={{ marginTop: 10 }}>Os resultados são sites públicos. Confirme o CNPJ e se a empresa atua no seu segmento antes de contatar.</p>
     </div>
   );
 }

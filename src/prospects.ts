@@ -9,13 +9,14 @@ export interface Interaction {
   note: string;
 }
 
-export type CompanyProfile = "ja_importa" | "quer_importar" | "nunca_importou" | "nao_sabe";
+export type CompanyProfile = "ja_importa" | "quer_importar" | "nunca_importou" | "nao_sabe" | "representante";
 
 export const profileLabels: Record<CompanyProfile, string> = {
   ja_importa: "Já importa",
   quer_importar: "Quer importar",
   nunca_importou: "Nunca importou",
   nao_sabe: "Não sabemos",
+  representante: "Representante / distribuidor",
 };
 
 export interface Lead {
@@ -109,4 +110,56 @@ export function companySearchLinks(product: string, city: string): { label: stri
     { label: "Lojas que vendem no Mercado Livre", url: q(`site:mercadolivre.com.br loja ${p}${where}`) },
     { label: "Feiras e associações do setor", url: q(`feira associação ${p}${where} expositores`) },
   ];
+}
+
+// ---- WhatsApp e modelos de mensagem ----
+
+export interface MessageTemplate { id: string; label: string; text: string }
+
+export const messageTemplates: MessageTemplate[] = [
+  { id: "apresentacao", label: "Apresentação", text: "{saudacao}, tudo bem? Sou {remetente}. Trabalho com importação direta da China e acho que {produto} pode interessar a {empresa}. Posso te enviar a lista com custos estimados?" },
+  { id: "catalogo", label: "Envio de catálogo", text: "{saudacao}! Segue o resumo de {produto}, com custo estimado de importação e preço sugerido de venda. Se fizer sentido, marcamos uma conversa de 15 minutos." },
+  { id: "followup", label: "Follow-up", text: "{saudacao}, passando para saber se conseguiu ver a proposta de {produto}. Fico à disposição para tirar dúvidas." },
+];
+
+export function fillTemplate(text: string, v: { nome: string; empresa: string; produto: string; remetente: string }): string {
+  return text
+    .replace("{saudacao}", v.nome.trim() ? `Olá, ${v.nome.trim()}` : "Olá")
+    .replace("{produto}", v.produto.trim() || "o produto")
+    .replace("{empresa}", v.empresa.trim() || "a sua empresa")
+    .replace("{remetente}", v.remetente.trim() || "a equipe");
+}
+
+/** Link wa.me com a mensagem preenchida. Retorna null se o telefone não tiver DDD e número. */
+export function whatsappUrl(phone: string, text: string): string | null {
+  let d = phone.replace(/\D/g, "");
+  if (d.length < 10) return null;
+  if (!d.startsWith("55")) d = "55" + d;
+  return `https://wa.me/${d}?text=${encodeURIComponent(text)}`;
+}
+
+// ---- Migração dos contatos criados em Marca própria (chave import-calc-pl-contacts) ----
+
+export interface LegacyContact {
+  id: string; name: string; company: string; kind: string; region: string; product: string;
+  phone: string; email: string; stage: string; nextAction: string; nextDate: string; notes: string;
+}
+
+const legacyStage: Record<string, LeadStage> = {
+  "a contatar": "novo", contatado: "contatado", interessado: "qualificado",
+  negociando: "proposta", fechado: "ganho", descartado: "perdido",
+};
+const legacyKind: Record<string, string> = {
+  representante: "Representante comercial", distribuidor: "Distribuidor", atacado: "Atacadista",
+  varejo: "Varejo / loja", marketplace: "Vendedor em marketplace",
+};
+
+export function migrateRepContacts(list: LegacyContact[]): Lead[] {
+  return list.map((c) => ({
+    ...newLead(c.id),
+    name: c.name, company: c.company, segment: legacyKind[c.kind] ?? c.kind, city: c.region,
+    phone: c.phone, email: c.email, productInterest: c.product, profile: "representante",
+    source: "Migrado de Marca própria", stage: legacyStage[c.stage] ?? "novo",
+    nextAction: c.nextAction, nextDate: c.nextDate, notes: c.notes,
+  }));
 }

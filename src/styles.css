@@ -290,3 +290,13 @@ a { color: var(--primary); }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chips button { border: 1px solid var(--border); background: var(--surface); border-radius: 999px; padding: 7px 14px; font-size: 0.875rem; font-weight: 550; }
 .chips button.on { background: var(--primary); border-color: var(--primary); color: var(--primary-ink); }
+
+/* Cartões de lead (Prospecção) */
+.lead-cards { display: grid; grid-template-columns: 1fr; gap: 12px; margin-top: 14px; }
+@media (min-width: 720px) { .lead-cards { grid-template-columns: 1fr 1fr; } }
+.lead-card { border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; background: var(--surface); display: flex; flex-direction: column; gap: 6px; }
+.lead-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.lead-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; align-items: center; }
+.wa-btn { display: inline-flex; align-items: center; padding: 8px 14px; border-radius: 9px; background: #25d366; color: #fff; font-weight: 600; font-size: 0.9rem; text-decoration: none; border: 0; }
+.wa-btn:hover { background: #1ebe5a; color: #fff; }
+.wa-btn.off { background: var(--border); color: var(--muted); cursor: not-allowed; }

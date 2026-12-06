@@ -2,14 +2,29 @@ import { useEffect, useMemo, useState } from "react";
 import { downloadFile, matchesQuery, toCsv } from "./utils";
 import {
   canContact, companySearchLinks, conversionPct, countByStage, dueFollowUps, newLead, parseLeadLines, profileLabels, stages,
-  type CompanyProfile, type Consent, type Lead, type LeadStage,
+  messageTemplates, fillTemplate, whatsappUrl, migrateRepContacts,
+  type CompanyProfile, type Consent, type Lead, type LeadStage, type LegacyContact,
 } from "./prospects";
 
 const KEY = "import-calc-leads";
 const today = () => new Date().toISOString().slice(0, 10);
 
+const brDate = (iso: string) => (iso ? iso.split("-").reverse().join("/") : "—");
+const SENDER_KEY = "import-calc-sender";
+const LEGACY_CONTACTS_KEY = "import-calc-pl-contacts";
+
+// Lê os leads e, uma vez, traz os contatos que estavam em Marca própria.
 function load(): Lead[] {
-  try { const r = localStorage.getItem(KEY); return r ? (JSON.parse(r) as Lead[]) : []; } catch { return []; }
+  let leads: Lead[] = [];
+  try { const r = localStorage.getItem(KEY); leads = r ? (JSON.parse(r) as Lead[]) : []; } catch { leads = []; }
+  try {
+    const raw = localStorage.getItem(LEGACY_CONTACTS_KEY);
+    if (raw) {
+      leads = [...leads, ...migrateRepContacts(JSON.parse(raw) as LegacyContact[])];
+      localStorage.removeItem(LEGACY_CONTACTS_KEY);
+    }
+  } catch { /* dado inválido: ignora */ }
+  return leads;
 }
 function save(list: Lead[]) {
   try { localStorage.setItem(KEY, JSON.stringify(list)); } catch { /* indisponível */ }
@@ -25,6 +40,13 @@ export default function ProspectPanel() {
   const [searchProduct, setSearchProduct] = useState("");
   const [searchCity, setSearchCity] = useState("");
   const [notifyState, setNotifyState] = useState<string>(typeof Notification !== "undefined" ? Notification.permission : "unsupported");
+  const [tplId, setTplId] = useState(messageTemplates[0].id);
+  const [sender, setSender] = useState<string>(() => { try { return localStorage.getItem(SENDER_KEY) ?? ""; } catch { return ""; } });
+  useEffect(() => { try { localStorage.setItem(SENDER_KEY, sender); } catch { /* indisponível */ } }, [sender]);
+  const tpl = messageTemplates.find((t) => t.id === tplId) ?? messageTemplates[0];
+  const waMessage = (l: Lead) => fillTemplate(tpl.text, { nome: l.name, empresa: l.company, produto: l.productInterest, remetente: sender });
+  const logWa = (id: string) => setLeads((ls) => ls.map((l) => (l.id === id ? { ...l, interactions: [...l.interactions, { date: today(), channel: "whatsapp", note: `WhatsApp: ${tpl.label}` }] } : l)));
+  const copy = (text: string) => { navigator.clipboard?.writeText(text).then(() => alert("Mensagem copiada.")).catch(() => alert("Não foi possível copiar. Selecione o texto manualmente.")); };
 
   // Lembrete do navegador, uma vez por dia, se houver follow-up vencido e permissão concedida.
   useEffect(() => {
@@ -133,15 +155,47 @@ export default function ProspectPanel() {
               <option value="todos">Todos os estágios</option>
               {stages.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
             </select>
-            <ul className="list">
-              {visible.map((l) => (
-                <li key={l.id}>
-                  <button className="link" onClick={() => setSelId(l.id)}>{l.name || l.company || "(sem nome)"}</button>
-                  <span className="muted"> · {l.company} · {l.city}{l.state ? `/${l.state}` : ""} · {stages.find((s) => s.key === l.stage)?.label}
-                    {l.nextDate ? ` · próximo: ${l.nextDate}` : ""}{l.consent === "opt-out" ? " · NÃO CONTATAR" : ""}</span>
-                </li>
-              ))}
-            </ul>
+            <div className="row" style={{ marginTop: 12 }}>
+              <label>Seu nome ou empresa (aparece na mensagem)
+                <input value={sender} onChange={(e) => setSender(e.target.value)} placeholder="ex.: Gabriel · Importação China" />
+              </label>
+              <label>Modelo de mensagem para WhatsApp
+                <select value={tplId} onChange={(e) => setTplId(e.target.value)}>
+                  {messageTemplates.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
+                </select>
+              </label>
+            </div>
+            <div className="lead-cards">
+              {visible.length === 0 && <p className="muted">Nenhum lead com esse filtro.</p>}
+              {visible.map((l) => {
+                const url = l.phone ? whatsappUrl(l.phone, waMessage(l)) : null;
+                const blocked = l.consent === "opt-out";
+                const overdue = l.nextDate !== "" && l.nextDate <= today() && l.stage !== "ganho" && l.stage !== "perdido";
+                const stageLabel = stages.find((x) => x.key === l.stage)?.label ?? l.stage;
+                return (
+                  <div className="lead-card" key={l.id}>
+                    <div className="lead-head">
+                      <div>
+                        <strong>{l.name || l.company || "(sem nome)"}</strong>
+                        {l.name && l.company && <div className="muted">{l.company}</div>}
+                      </div>
+                      <span className="badge">{stageLabel}</span>
+                    </div>
+                    <div className="muted">{profileLabels[l.profile]}{l.productInterest ? ` · ${l.productInterest}` : ""}</div>
+                    <div className="muted">{[l.city, l.state].filter(Boolean).join("/")}{l.segment ? ` · ${l.segment}` : ""}</div>
+                    {l.nextDate && <div className={overdue ? "badge warn" : "muted"}>Próxima ação: {brDate(l.nextDate)}{l.nextAction ? ` · ${l.nextAction}` : ""}</div>}
+                    {blocked && <div className="badge warn">Pediu para não receber contato</div>}
+                    <div className="lead-actions">
+                      {url && !blocked
+                        ? <a className="wa-btn" href={url} target="_blank" rel="noreferrer" onClick={() => logWa(l.id)}>WhatsApp</a>
+                        : <span className="wa-btn off" title={blocked ? "Pediu para não receber contato" : "Cadastre um telefone com DDD"}>WhatsApp</span>}
+                      <button onClick={() => copy(waMessage(l))}>Copiar mensagem</button>
+                      <button className="link" onClick={() => setSelId(l.id)}>Abrir ficha</button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         </>
       )}
