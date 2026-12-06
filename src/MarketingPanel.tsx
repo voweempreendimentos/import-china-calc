@@ -1,7 +1,39 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { adCopy, audienceLabels, creativeSizes, keywordIdeas, type Audience, type CreativeFormat } from "./marketing";
+import { adCopy, audienceLabels, creativeSizes, keywordIdeas, parseHighlight, type Audience, type CreativeFormat, type Token } from "./marketing";
 
+// "2.499,90" → 2499.9; "79,90" → 79.9; "79.90" → 79.9
+const parseBrl = (t: string): number | null => {
+  if (!t.trim()) return null;
+  const hasComma = t.includes(",");
+  const n = Number((hasComma ? t.replace(/\./g, "").replace(",", ".") : t).trim());
+  return Number.isFinite(n) ? n : null;
+};
 const money = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const YELLOW = "#f7b500";
+const DARK = "#111111";
+const font = (weight: number, size: number) => `${weight} ${Math.round(size)}px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
+
+type Model = "destaque" | "azul";
+interface Opts {
+  produto: string; titulo: string; selo: string; preco: number | null; marca: string;
+  beneficios: string[]; cta: string; fmt: CreativeFormat; modelo: Model; foto: HTMLImageElement | null;
+}
+
+// Desenha palavras em sequência, quebrando linha. Palavras marcadas ficam amarelas.
+function drawRich(ctx: CanvasRenderingContext2D, tokens: Token[], x: number, y: number, maxW: number, lineH: number, maxY: number): number {
+  let cx = x;
+  let cy = y;
+  const space = ctx.measureText(" ").width;
+  for (const t of tokens) {
+    const ww = ctx.measureText(t.w).width;
+    if (cx > x && cx + ww > x + maxW) { cx = x; cy += lineH; }
+    if (cy > maxY) break;
+    ctx.fillStyle = t.hi ? YELLOW : "#ffffff";
+    ctx.fillText(t.w, cx, cy);
+    cx += ww + space;
+  }
+  return cy + lineH;
+}
 
 function wrapText(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, maxW: number, lineH: number, maxY: number): number {
   const words = text.split(/\s+/);
@@ -22,7 +54,92 @@ function wrapText(ctx: CanvasRenderingContext2D, text: string, x: number, y: num
   return cy;
 }
 
-function drawCreative(c: HTMLCanvasElement, o: { produto: string; preco: number | null; marca: string; beneficios: string[]; cta: string; fmt: CreativeFormat }) {
+function drawFoto(ctx: CanvasRenderingContext2D, img: HTMLImageElement, w: number, h: number) {
+  const s = Math.max(w / img.width, h / img.height);
+  const dw = img.width * s;
+  const dh = img.height * s;
+  ctx.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh);
+  const g = ctx.createLinearGradient(0, h * 0.3, 0, h);
+  g.addColorStop(0, "rgba(17,17,17,0)");
+  g.addColorStop(0.55, "rgba(17,17,17,0.85)");
+  g.addColorStop(1, "rgba(17,17,17,0.97)");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, w, h);
+}
+
+// Modelo "destaque": fundo escuro, selo amarelo, título em caixa-alta com palavras amarelas, barra lateral, chamada no rodapé.
+function drawDestaque(c: HTMLCanvasElement, o: Opts) {
+  const { w, h } = creativeSizes[o.fmt];
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext("2d");
+  if (!ctx) return;
+  const pad = Math.round(w * 0.075);
+
+  if (o.foto) drawFoto(ctx, o.foto, w, h);
+  else { ctx.fillStyle = DARK; ctx.fillRect(0, 0, w, h); }
+
+  // Marca no topo: quadrado amarelo com iniciais + nome
+  const mark = Math.round(w * 0.09);
+  ctx.fillStyle = YELLOW;
+  ctx.fillRect(pad, pad, mark, mark);
+  ctx.fillStyle = DARK;
+  ctx.font = font(900, mark * 0.4);
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText((o.marca.trim() || "MK").slice(0, 2).toUpperCase(), pad + mark / 2, pad + mark / 2);
+  ctx.textAlign = "left";
+  ctx.textBaseline = "alphabetic";
+  ctx.fillStyle = "#ffffff";
+  ctx.font = font(800, w * 0.04);
+  ctx.fillText((o.marca.trim() || "SUA MARCA").toUpperCase(), pad + mark + 20, pad + mark * 0.62);
+
+  // Bloco de texto na parte de baixo
+  const x = pad + 30;
+  const maxW = w - x - pad;
+  const footerY = h - pad;
+  const maxY = footerY - w * 0.1;
+  let y = h * (o.fmt === "stories" ? 0.43 : 0.3);
+  const top = y;
+
+  if (o.selo.trim()) {
+    ctx.font = font(800, w * 0.03);
+    const tw = ctx.measureText(o.selo.trim().toUpperCase()).width;
+    ctx.fillStyle = YELLOW;
+    ctx.fillRect(x, y, tw + 34, w * 0.058);
+    ctx.fillStyle = DARK;
+    ctx.fillText(o.selo.trim().toUpperCase(), x + 17, y + w * 0.04);
+    y += w * 0.1;
+  }
+
+  const titulo = (o.titulo.trim() || o.produto.trim() || "Seu produto").toUpperCase();
+  ctx.font = font(900, w * 0.072);
+  y = drawRich(ctx, parseHighlight(titulo), x, y + w * 0.07, maxW, w * 0.082, maxY) + w * 0.01;
+
+  if (o.preco && o.preco > 0) {
+    ctx.fillStyle = YELLOW;
+    ctx.font = font(900, w * 0.07);
+    ctx.fillText(money(o.preco), x, y + w * 0.01);
+    y += w * 0.085;
+  }
+
+  ctx.fillStyle = "#e9e9e9";
+  ctx.font = font(500, w * 0.037);
+  const bl = o.beneficios.map((t) => t.trim()).filter(Boolean).slice(0, 3);
+  if (bl.length) y = wrapText(ctx, bl.join("   •   "), x, y + w * 0.01, maxW, w * 0.048, footerY - w * 0.005) + w * 0.005;
+
+  // Barra lateral amarela acompanha o bloco de texto
+  ctx.fillStyle = YELLOW;
+  ctx.fillRect(pad, top, 10, Math.max(40, y - top));
+
+  // Chamada no rodapé
+  ctx.fillStyle = "#ffffff";
+  ctx.font = font(700, w * 0.034);
+  ctx.fillText(`${o.cta.trim() || "Chame no WhatsApp"} →`, x, footerY);
+}
+
+// Modelo "azul": degradê azul-marinho, botão verde de chamada.
+function drawAzul(c: HTMLCanvasElement, o: Opts) {
   const { w, h } = creativeSizes[o.fmt];
   c.width = w;
   c.height = h;
@@ -33,34 +150,27 @@ function drawCreative(c: HTMLCanvasElement, o: { produto: string; preco: number 
   g.addColorStop(1, "#1e4a7a");
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, w, h);
-
   const pad = Math.round(w * 0.08);
-  const font = (weight: number, size: number) => `${weight} ${Math.round(size)}px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
   const ctaH = Math.round(w * 0.11);
   const maxY = h - pad - ctaH - 30;
-
   ctx.fillStyle = "#9fc2ea";
   ctx.font = font(600, w * 0.035);
   ctx.fillText((o.marca.trim() || "SUA MARCA").toUpperCase(), pad, pad + w * 0.03);
-
   ctx.fillStyle = "#ffffff";
   ctx.font = font(800, w * 0.085);
   let y = wrapText(ctx, o.produto.trim() || "Seu produto", pad, pad + w * 0.18, w - pad * 2, w * 0.1, maxY * 0.6);
   y += w * 0.02;
-
   if (o.preco && o.preco > 0) {
     ctx.fillStyle = "#ffd166";
     ctx.font = font(800, w * 0.075);
     ctx.fillText(money(o.preco), pad, y + w * 0.02);
     y += w * 0.1;
   }
-
   ctx.fillStyle = "#e6eefa";
   ctx.font = font(500, w * 0.04);
   for (const b of o.beneficios.map((x) => x.trim()).filter(Boolean).slice(0, 4)) {
     y = wrapText(ctx, `✔ ${b}`, pad, y + w * 0.01, w - pad * 2, w * 0.056, maxY) + w * 0.012;
   }
-
   const btnY = h - pad - ctaH;
   ctx.fillStyle = "#25d366";
   ctx.fillRect(pad, btnY, w - pad * 2, ctaH);
@@ -73,26 +183,43 @@ function drawCreative(c: HTMLCanvasElement, o: { produto: string; preco: number 
   ctx.textBaseline = "alphabetic";
 }
 
+function drawCreative(c: HTMLCanvasElement, o: Opts) {
+  if (o.modelo === "azul") drawAzul(c, o);
+  else drawDestaque(c, o);
+}
+
 export default function MarketingPanel() {
   const [produto, setProduto] = useState("");
+  const [titulo, setTitulo] = useState("");
+  const [selo, setSelo] = useState("IMPORTAÇÃO");
   const [preco, setPreco] = useState("");
   const [marca, setMarca] = useState("");
   const [beneficios, setBeneficios] = useState("");
   const [publico, setPublico] = useState<Audience>("consumidor");
-  const [cta, setCta] = useState("Chame no WhatsApp");
+  const [cta, setCta] = useState("Arraste e entenda");
   const [fmt, setFmt] = useState<CreativeFormat>("feed");
+  const [modelo, setModelo] = useState<Model>("destaque");
+  const [foto, setFoto] = useState<HTMLImageElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   const benefitList = useMemo(() => beneficios.split("\n"), [beneficios]);
-  const precoNum = preco.trim() === "" ? null : Number(preco.replace(",", "."));
+  const precoNum = parseBrl(preco);
   const copy = useMemo(
-    () => adCopy({ produto, preco: precoNum, marca, beneficios: benefitList, publico, cta }),
-    [produto, precoNum, marca, benefitList, publico, cta],
+    () => adCopy({ produto, preco: precoNum, marca, beneficios: benefitList, publico, cta: "Chame no WhatsApp" }),
+    [produto, precoNum, marca, benefitList, publico],
   );
 
   useEffect(() => {
-    if (canvasRef.current) drawCreative(canvasRef.current, { produto, preco: precoNum, marca, beneficios: benefitList, cta, fmt });
-  }, [produto, precoNum, marca, benefitList, cta, fmt]);
+    if (canvasRef.current) drawCreative(canvasRef.current, { produto, titulo, selo, preco: precoNum, marca, beneficios: benefitList, cta, fmt, modelo, foto });
+  }, [produto, titulo, selo, precoNum, marca, benefitList, cta, fmt, modelo, foto]);
+
+  const onPhoto = (f: File | undefined) => {
+    if (!f) { setFoto(null); return; }
+    const url = URL.createObjectURL(f);
+    const im = new Image();
+    im.onload = () => { setFoto(im); URL.revokeObjectURL(url); };
+    im.src = url;
+  };
 
   const download = () => {
     const c = canvasRef.current;
@@ -113,16 +240,23 @@ export default function MarketingPanel() {
     <div className="grid">
       <div className="card">
         <h2>Criativo do anúncio</h2>
-        <label>Produto<input value={produto} onChange={(e) => setProduto(e.target.value)} placeholder="ex.: suporte para celular" /></label>
         <div className="row">
-          <label>Preço de venda (R$)<input value={preco} onChange={(e) => setPreco(e.target.value)} placeholder="ex.: 79,90" /></label>
-          <label>Marca (opcional)<input value={marca} onChange={(e) => setMarca(e.target.value)} placeholder="ex.: Lumi" /></label>
+          <label>Produto<input value={produto} onChange={(e) => setProduto(e.target.value)} placeholder="ex.: suporte para celular" /></label>
+          <label>Marca (sua marca)<input value={marca} onChange={(e) => setMarca(e.target.value)} placeholder="ex.: Lumi" /></label>
         </div>
-        <label>Benefícios (um por linha)<textarea value={beneficios} onChange={(e) => setBeneficios(e.target.value)} placeholder={"Ajuste 360°\nAlumínio resistente"} /></label>
+        <label>Título do criativo (use *palavra* para destacar em amarelo)
+          <input value={titulo} onChange={(e) => setTitulo(e.target.value)} placeholder="ex.: Margem de *61%* e você nunca pensou" />
+        </label>
         <div className="row">
-          <label>Público
-            <select value={publico} onChange={(e) => setPublico(e.target.value as Audience)}>
-              {(Object.keys(audienceLabels) as Audience[]).map((a) => <option key={a} value={a}>{audienceLabels[a]}</option>)}
+          <label>Selo (pequeno, acima do título)<input value={selo} onChange={(e) => setSelo(e.target.value)} placeholder="ex.: IMPORTAÇÃO" /></label>
+          <label>Preço de venda (R$, opcional)<input value={preco} onChange={(e) => setPreco(e.target.value)} placeholder="ex.: 79,90" /></label>
+        </div>
+        <label>Benefícios (um por linha, até 3 no modelo destaque)<textarea value={beneficios} onChange={(e) => setBeneficios(e.target.value)} placeholder={"Ajuste 360°\nAlumínio resistente"} /></label>
+        <div className="row">
+          <label>Modelo
+            <select value={modelo} onChange={(e) => setModelo(e.target.value as Model)}>
+              <option value="destaque">Destaque amarelo (fundo escuro)</option>
+              <option value="azul">Azul-marinho com botão verde</option>
             </select>
           </label>
           <label>Formato
@@ -131,16 +265,27 @@ export default function MarketingPanel() {
             </select>
           </label>
         </div>
-        <label>Chamada para ação<input value={cta} onChange={(e) => setCta(e.target.value)} /></label>
-        <div className="actions">
-          <button className="primary" onClick={download} disabled={!produto.trim()}>Baixar criativo (PNG)</button>
+        <label>Foto do produto (opcional, fica ao fundo)
+          <input type="file" accept="image/*" onChange={(e) => onPhoto(e.target.files?.[0])} />
+        </label>
+        <div className="row">
+          <label>Público
+            <select value={publico} onChange={(e) => setPublico(e.target.value as Audience)}>
+              {(Object.keys(audienceLabels) as Audience[]).map((a) => <option key={a} value={a}>{audienceLabels[a]}</option>)}
+            </select>
+          </label>
+          <label>Chamada no rodapé<input value={cta} onChange={(e) => setCta(e.target.value)} /></label>
         </div>
-        {!produto.trim() && <p className="muted">Digite o produto para liberar o download.</p>}
+        <div className="actions">
+          <button className="primary" onClick={download} disabled={!produto.trim() && !titulo.trim()}>Baixar criativo (PNG)</button>
+        </div>
+        {!produto.trim() && !titulo.trim() && <p className="muted">Digite o produto ou o título para liberar o download.</p>}
       </div>
 
       <div className="card">
         <h2>Pré-visualização</h2>
         <canvas ref={canvasRef} style={{ width: "100%", maxWidth: 360, height: "auto", borderRadius: 10, border: "1px solid var(--border)" }} />
+        <p className="muted" style={{ marginTop: 10 }}>Modelo inspirado na linguagem visual de criativos de importação: fundo escuro, amarelo de destaque, título em caixa-alta e chamada no rodapé. Use a sua marca, o seu produto e as suas fotos.</p>
       </div>
 
       <div className="card">
@@ -164,6 +309,11 @@ export default function MarketingPanel() {
 
       <div className="card">
         <h2>Palavras-chave e onde anunciar</h2>
+        <label>Público
+          <select value={publico} onChange={(e) => setPublico(e.target.value as Audience)} style={{ width: "auto" }}>
+            {(Object.keys(audienceLabels) as Audience[]).map((a) => <option key={a} value={a}>{audienceLabels[a]}</option>)}
+          </select>
+        </label>
         <ul className="list">
           {keywordIdeas(produto, publico).map((k) => <li key={k}>{k}</li>)}
         </ul>

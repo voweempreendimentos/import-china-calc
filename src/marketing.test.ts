@@ -34,3 +34,16 @@ describe("palavras-chave e formatos", () => {
     expect(creativeSizes.stories.h).toBe(1920);
   });
 });
+
+import { parseHighlight } from "./marketing";
+
+describe("destaque em amarelo", () => {
+  it("marca como destaque o texto entre asteriscos", () => {
+    const t = parseHighlight("Margem de *61%* e você nunca pensou");
+    expect(t.map((x) => x.hi)).toEqual([false, false, true, false, false, false, false]);
+    expect(t[2].w).toBe("61%");
+  });
+  it("texto sem asterisco não tem destaque", () => {
+    expect(parseHighlight("Suporte para celular").every((x) => !x.hi)).toBe(true);
+  });
+});

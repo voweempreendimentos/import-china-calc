@@ -60,3 +60,14 @@ export function adCopy(i: AdInput): AdCopy {
     keywords: keywordIdeas(p, i.publico),
   };
 }
+
+export interface Token { w: string; hi: boolean }
+
+/** Texto com *palavra* para destacar em amarelo. Retorna palavras já separadas. */
+export function parseHighlight(text: string): Token[] {
+  const out: Token[] = [];
+  text.split("*").forEach((seg, i) => {
+    for (const w of seg.split(/\s+/)) if (w) out.push({ w, hi: i % 2 === 1 });
+  });
+  return out;
+}
