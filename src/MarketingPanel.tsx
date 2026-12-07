@@ -13,14 +13,14 @@ const YELLOW = "#f7b500";
 const DARK = "#111111";
 const font = (weight: number, size: number) => `${weight} ${Math.round(size)}px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
 
-type Model = "destaque" | "caixas" | "faixa" | "azul";
+type Model = "destaque" | "caixas" | "faixa" | "azul" | "assessoria";
 interface Opts {
   produto: string; titulo: string; selo: string; preco: number | null; marca: string;
   beneficios: string[]; cta: string; fmt: CreativeFormat; modelo: Model; foto: HTMLImageElement | null;
 }
 
 // Desenha palavras em sequência, quebrando linha. Palavras marcadas ficam amarelas.
-function drawRich(ctx: CanvasRenderingContext2D, tokens: Token[], x: number, y: number, maxW: number, lineH: number, maxY: number): number {
+function drawRich(ctx: CanvasRenderingContext2D, tokens: Token[], x: number, y: number, maxW: number, lineH: number, maxY: number, hiColor = YELLOW): number {
   let cx = x;
   let cy = y;
   const space = ctx.measureText(" ").width;
@@ -28,7 +28,7 @@ function drawRich(ctx: CanvasRenderingContext2D, tokens: Token[], x: number, y: 
     const ww = ctx.measureText(t.w).width;
     if (cx > x && cx + ww > x + maxW) { cx = x; cy += lineH; }
     if (cy > maxY) break;
-    ctx.fillStyle = t.hi ? YELLOW : "#ffffff";
+    ctx.fillStyle = t.hi ? hiColor : "#ffffff";
     ctx.fillText(t.w, cx, cy);
     cx += ww + space;
   }
@@ -327,7 +327,87 @@ function drawFaixa(c: HTMLCanvasElement, o: Opts) {
   ctx.textBaseline = "alphabetic";
 }
 
+// Modelo "assessoria": para anúncio de serviço. Título com destaque azul, caixa de promessa,
+// serviços numerados e botão de WhatsApp.
+function drawAssessoria(c: HTMLCanvasElement, o: Opts) {
+  const { w, h } = creativeSizes[o.fmt];
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext("2d");
+  if (!ctx) return;
+  paintBase(ctx, o, w, h);
+  const pad = Math.round(w * 0.07);
+  const x = pad;
+  const maxW = w - pad * 2;
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = font(800, w * 0.04);
+  ctx.fillText((o.marca.trim() || "SUA MARCA").toUpperCase(), x, pad + w * 0.04);
+
+  let y = h * (o.fmt === "stories" ? 0.2 : 0.17);
+  ctx.font = font(900, w * 0.068);
+  const titulo = (o.titulo.trim() || o.produto.trim() || "Quer importar?").toUpperCase();
+  y = drawRich(ctx, parseHighlight(titulo), x, y, maxW, w * 0.078, h * 0.5, "#3b82f6") + w * 0.01;
+
+  // Caixa de promessa
+  const promise = (o.selo.trim() || "Assessoria completa em importação").toUpperCase();
+  ctx.font = font(900, w * 0.036);
+  const lines = wrapLines(ctx, promise, maxW * 0.9);
+  const lh = w * 0.052;
+  const boxH = lines.length * lh + w * 0.04;
+  ctx.fillStyle = "#0b2a6b";
+  ctx.fillRect(x, y, maxW, boxH);
+  ctx.strokeStyle = "#3b82f6";
+  ctx.lineWidth = 4;
+  ctx.strokeRect(x, y, maxW, boxH);
+  ctx.fillStyle = "#ffffff";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  lines.forEach((ln, i) => ctx.fillText(ln, w / 2, y + w * 0.02 + lh * i + lh / 2));
+  ctx.textAlign = "left";
+  ctx.textBaseline = "alphabetic";
+  y += boxH + w * 0.035;
+
+  // Serviços numerados em uma linha: número em cima, descrição embaixo
+  const servicos = o.beneficios.map((t) => t.trim()).filter(Boolean).slice(0, 4);
+  const gap = w * 0.02;
+  const cellW = (maxW - gap * (Math.max(servicos.length, 1) - 1)) / Math.max(servicos.length, 1);
+  servicos.forEach((sv, i) => {
+    const cx = x + i * (cellW + gap);
+    const mid = cx + cellW / 2;
+    ctx.fillStyle = "#3b82f6";
+    ctx.beginPath();
+    ctx.arc(mid, y + w * 0.028, w * 0.028, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#ffffff";
+    ctx.font = font(800, w * 0.03);
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(String(i + 1), mid, y + w * 0.028);
+    ctx.font = font(700, w * 0.032);
+    ctx.textBaseline = "alphabetic";
+    wrapLines(ctx, sv, cellW).slice(0, 3).forEach((ln, j) => ctx.fillText(ln, mid, y + w * 0.09 + j * w * 0.038));
+    ctx.textAlign = "left";
+  });
+  y += w * 0.2;
+
+  // Botão de WhatsApp
+  const btnH = Math.round(w * 0.11);
+  const btnY = h - pad - btnH;
+  const label = `${o.cta.trim() || "Fale no WhatsApp"} →`;
+  ctx.fillStyle = "#25d366";
+  ctx.fillRect(x, btnY, maxW, btnH);
+  ctx.fillStyle = "#0a1628";
+  ctx.font = font(900, w * 0.045);
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(label, w / 2, btnY + btnH / 2);
+  ctx.textAlign = "left";
+  ctx.textBaseline = "alphabetic";
+}
+
 function drawCreative(c: HTMLCanvasElement, o: Opts) {
+  if (o.modelo === "assessoria") { drawAssessoria(c, o); return; }
   if (o.modelo === "azul") drawAzul(c, o);
   else if (o.modelo === "caixas") drawCaixas(c, o);
   else if (o.modelo === "faixa") drawFaixa(c, o);
@@ -384,6 +464,7 @@ export default function MarketingPanel() {
   const examples: { label: string; v: { produto: string; titulo: string; selo: string; preco: string; beneficios: string; cta: string; fmt: CreativeFormat; modelo: Model } }[] = [
     { label: "Faixa (stories)", v: { produto: "Scooter elétrica", titulo: "Comece importar direto da fábrica livre de intermediários", selo: "", preco: "", beneficios: "Autonomia de 40 km\nMotor 500 W", cta: "Inscreva-se agora", fmt: "stories", modelo: "faixa" } },
     { label: "Caixas de texto (feed)", v: { produto: "Scooter elétrica", titulo: "Para quem tem R$ 100 mil e medo de investir no produto errado", selo: "PLANEJE 2027", preco: "", beneficios: "Custo, lote e margem estimados antes de comprometer o capital", cta: "Saiba mais", fmt: "feed", modelo: "caixas" } },
+    { label: "Assessoria (feed)", v: { produto: "Importação de máquinas", titulo: "Quer importar *máquinas* e equipamentos da China?", selo: "Economize importando com a sua assessoria", preco: "", beneficios: "Fornecedores verificados\nNegociação de preços\nFrete e logística\nAssessoria documental", cta: "Fale no WhatsApp", fmt: "feed", modelo: "assessoria" } },
     { label: "Destaque amarelo (feed)", v: { produto: "Scooter elétrica", titulo: "Margem de *61%* e você nunca pensou em importar", selo: "IMPORTAÇÃO", preco: "2.499,90", beneficios: "Autonomia de 40 km\nMotor 500 W\nGarantia de 6 meses", cta: "Arraste e entenda", fmt: "feed", modelo: "destaque" } },
   ];
   const applyExample = (v: (typeof examples)[number]["v"]) => {
@@ -403,7 +484,7 @@ export default function MarketingPanel() {
         </div>
         <div className="row">
           <label>Produto<input value={produto} onChange={(e) => setProduto(e.target.value)} placeholder="ex.: suporte para celular" /></label>
-          <label>Marca (sua marca)<input value={marca} onChange={(e) => setMarca(e.target.value)} placeholder="ex.: Lumi" /></label>
+          <label>Marca (sua marca)<input value={marca} onChange={(e) => setMarca(e.target.value)} placeholder="ex.: Minha Marca" /></label>
         </div>
         <label>Título do criativo (use *palavra* para destacar em amarelo)
           <input value={titulo} onChange={(e) => setTitulo(e.target.value)} placeholder="ex.: Margem de *61%* e você nunca pensou" />
@@ -420,6 +501,7 @@ export default function MarketingPanel() {
               <option value="caixas">Caixas de texto sobre foto</option>
               <option value="faixa">Faixa de manchete sobre foto</option>
               <option value="azul">Azul-marinho com botão verde</option>
+              <option value="assessoria">Assessoria (serviços e WhatsApp)</option>
             </select>
           </label>
           <label>Formato
