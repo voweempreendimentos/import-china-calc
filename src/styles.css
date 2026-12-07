@@ -300,3 +300,41 @@ a { color: var(--primary); }
 .wa-btn { display: inline-flex; align-items: center; padding: 8px 14px; border-radius: 9px; background: #25d366; color: #fff; font-weight: 600; font-size: 0.9rem; text-decoration: none; border: 0; }
 .wa-btn:hover { background: #1ebe5a; color: #fff; }
 .wa-btn.off { background: var(--border); color: var(--muted); cursor: not-allowed; }
+
+/* ===== Refinamento visual (moderno) ===== */
+:root { --radius: 14px; --shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 12px rgba(15, 23, 42, 0.04); }
+body { background: #f4f6fa; }
+.card { box-shadow: var(--shadow); padding: 22px; }
+.kpi { position: relative; overflow: hidden; }
+.kpi::before { content: ""; position: absolute; left: 0; top: 0; right: 0; height: 3px; background: var(--primary); }
+.kpi-value { font-size: 1.85rem; }
+.side { box-shadow: inset -1px 0 0 #17335a; }
+.side-link { transition: background 0.15s, color 0.15s; }
+.topbar { background: rgba(255,255,255,0.92); backdrop-filter: blur(8px); }
+button, .wa-btn { border-radius: 10px; }
+
+/* ===== Celular: menu em faixa horizontal rolável ===== */
+@media (max-width: 860px) {
+  .app { flex-direction: column; }
+  .side {
+    position: sticky; top: 0; z-index: 20; height: auto; width: 100%; flex: none;
+    display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 6px; padding: 10px 12px;
+    background: #0f2540; box-shadow: none; scrollbar-width: none;
+  }
+  .side::-webkit-scrollbar { display: none; }
+  .side-brand, .side-label, .side-foot { display: none; }
+  .side-group { display: contents; margin: 0; }
+  .side-link {
+    flex: 0 0 auto; width: auto; white-space: nowrap; padding: 8px 14px;
+    border-radius: 999px; background: #17335a; color: #d6e2f2; font-size: 0.88rem;
+  }
+  .side-link.on:not(:disabled) { background: #5b8fd0; color: #fff; }
+  .topbar { padding: 14px 16px; position: static; }
+  .topbar h1 { font-size: 1.15rem; }
+  .topbar .actions { width: 100%; }
+  .topbar .actions button, .topbar .actions .file-btn { flex: 1 1 auto; padding: 8px 10px; font-size: 0.82rem; }
+  .main .wrap { padding: 16px 14px 40px; }
+  .kpis { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .kpi-value { font-size: 1.5rem; }
+  .card { padding: 16px; }
+}
