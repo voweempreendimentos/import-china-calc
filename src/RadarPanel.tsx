@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { radarCategories, radarItems, radarSources, googleSearchUrl, type RadarItem } from "./radar";
+import { radarCategories, radarItems, mercadoLivreSalesUrl, shopeeSalesUrl, type RadarItem } from "./radar";
 import { alibabaSearchUrl } from "./research";
 
 export default function RadarPanel({ onAnalyze }: { onAnalyze: (item: RadarItem) => void }) {
@@ -17,9 +17,9 @@ export default function RadarPanel({ onAnalyze }: { onAnalyze: (item: RadarItem)
       <div className="card" style={{ marginBottom: 16 }}>
         <h2 style={{ marginTop: 0 }}>Radar de produtos</h2>
         <p className="muted" style={{ marginTop: 0 }}>
-          Lista manual com sinais de tendência de rankings de plataforma e buscas (2025 e 2026).
-          <strong> Não são dados de vendas</strong> e não são atualizados sozinhos: a maioria das fontes são blogs de vendedores.
-          Confirme o ranking atual nas páginas oficiais de cada plataforma antes de decidir.
+          Lista de categorias com pontos de certificação e risco de marca.
+          <strong> Este painel não tem dados de vendas.</strong> Para ver o que vende, use os links de
+          <em> mais vendidos</em> do Mercado Livre e da Shopee em cada item e confira os números na própria plataforma.
         </p>
         <div className="row">
           <label>Categoria
@@ -44,22 +44,9 @@ export default function RadarPanel({ onAnalyze }: { onAnalyze: (item: RadarItem)
               <strong>Certificação:</strong> {i.certification}
             </p>
             {i.brandRisk && <p style={{ color: "#b42318", margin: "0 0 8px" }}>⚠ Risco de marca ou falsificação</p>}
-            <div style={{ marginBottom: 8 }}>
-              <strong>Fontes:</strong>
-              <ul style={{ margin: "4px 0 0", paddingLeft: 18 }}>
-                {i.sources.map((s) => {
-                  const src = radarSources[s];
-                  return (
-                    <li key={s}>
-                      <a href={src.url} target="_blank" rel="noreferrer">{src.label}</a>
-                      <span className="muted"> · {src.note}</span>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
             <div className="actions">
-              <a href={googleSearchUrl(i.name)} target="_blank" rel="noreferrer">Buscar no Google</a>
+              <a href={mercadoLivreSalesUrl(i.name)} target="_blank" rel="noreferrer">Mais vendidos no Mercado Livre</a>
+              <a href={shopeeSalesUrl(i.name)} target="_blank" rel="noreferrer">Mais vendidos na Shopee</a>
               <a href={alibabaSearchUrl(i.name)} target="_blank" rel="noreferrer">Buscar no Alibaba</a>
               <button onClick={() => onAnalyze(i)}>Analisar custo</button>
             </div>

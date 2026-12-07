@@ -1,12 +1,17 @@
 import { describe, it, expect } from "vitest";
-import { radarItems, radarCategories, googleSearchUrl } from "./radar";
+import { radarItems, radarCategories, mercadoLivreSalesUrl, shopeeSalesUrl } from "./radar";
 
 describe("radar de produtos", () => {
-  it("todo item tem fonte e categoria", () => {
+  it("todo item tem categoria e certificação", () => {
     for (const i of radarItems) {
-      expect(i.sources.length).toBeGreaterThan(0);
       expect(i.category.length).toBeGreaterThan(0);
+      expect(i.certification.length).toBeGreaterThan(0);
     }
+  });
+
+  it("links de vendas apontam para Mercado Livre e Shopee ordenados por vendas", () => {
+    expect(mercadoLivreSalesUrl("Fone de ouvido Bluetooth")).toBe("https://lista.mercadolivre.com.br/fone-de-ouvido-bluetooth");
+    expect(shopeeSalesUrl("Drone")).toContain("sortBy=sales");
   });
 
   it("ids são únicos", () => {
@@ -15,9 +20,5 @@ describe("radar de produtos", () => {
 
   it("categorias sem repetição", () => {
     expect(new Set(radarCategories).size).toBe(radarCategories.length);
-  });
-
-  it("link de busca é codificado", () => {
-    expect(googleSearchUrl("Fone de ouvido")).toContain("Fone%20de%20ouvido");
   });
 });
