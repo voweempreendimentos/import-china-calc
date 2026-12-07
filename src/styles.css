@@ -6,9 +6,9 @@
   --text: #1d2939;
   --muted: #6b7280;
   --border: #e3e8e6;
-  --primary: #1e4a7a;
+  --primary: #4f46e5;
   --primary-ink: #ffffff;
-  --primary-soft: #e8eef6;
+  --primary-soft: #eef2ff;
   --success: #067647;
   --success-soft: #ecfdf3;
   --warning: #b54708;
@@ -28,9 +28,9 @@
     --text: #e6eaf5;
     --muted: #97a0b8;
     --border: #26304d;
-    --primary: #7fa8d9;
-    --primary-ink: #0a1628;
-    --primary-soft: #15263d;
+    --primary: #a5b4fc;
+    --primary-ink: #0b1020;
+    --primary-soft: #1e1b4b;
     --success: #6ce9a6;
     --success-soft: #0f2e22;
     --warning: #fdb022;
@@ -47,9 +47,9 @@
   --text: #e6eaf5;
   --muted: #97a0b8;
   --border: #26304d;
-  --primary: #7fa8d9;
-  --primary-ink: #0a1628;
-  --primary-soft: #15263d;
+  --primary: #a5b4fc;
+  --primary-ink: #0b1020;
+  --primary-soft: #1e1b4b;
   --success: #6ce9a6;
   --success-soft: #0f2e22;
   --warning: #fdb022;
@@ -232,21 +232,22 @@ header.app-header .brand::before {
 /* ===== Layout de sistema: menu lateral + barra superior ===== */
 .app { display: flex; min-height: 100vh; }
 .side {
-  width: 240px; flex: 0 0 240px; background: #0f2540; color: #c9d6e8;
-  padding: 18px 12px; position: sticky; top: 0; height: 100vh; overflow-y: auto;
+  width: 240px; flex: 0 0 240px; background: var(--surface); color: var(--text);
+  border-right: 1px solid var(--border);
+  padding: 22px 14px; position: sticky; top: 0; height: 100vh; overflow-y: auto;
 }
-.side-brand { color: #fff; font-weight: 700; font-size: 1rem; padding: 6px 10px 18px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.side-brand small { flex-basis: 100%; color: #8ea3c0; font-weight: 400; font-size: 0.75rem; margin-top: 2px; }
-.logo { width: 22px; height: 22px; border-radius: 6px; background: #5b8fd0; display: inline-block; }
-.side-group { margin-bottom: 14px; }
-.side-label { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.08em; color: #7f93b0; padding: 0 10px 6px; }
+.side-brand { color: var(--text); font-weight: 700; font-size: 1rem; padding: 4px 10px 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.side-brand small { flex-basis: 100%; color: var(--muted); font-weight: 400; font-size: 0.75rem; margin-top: 2px; }
+.logo { width: 24px; height: 24px; border-radius: 7px; background: linear-gradient(135deg, #6366f1, #4f46e5); display: inline-block; }
+.side-group { margin-bottom: 16px; }
+.side-label { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); padding: 0 10px 6px; font-weight: 600; }
 .side-link {
-  display: block; width: 100%; text-align: left; background: transparent; border: 0; color: #c9d6e8;
-  padding: 8px 10px; border-radius: 7px; font: inherit; font-size: 0.9rem; cursor: pointer;
+  display: block; width: 100%; text-align: left; background: transparent; border: 0; color: var(--text);
+  padding: 9px 10px; border-radius: 10px; font: inherit; font-size: 0.9rem; font-weight: 500; cursor: pointer;
 }
-.side-link:hover { background: #17335a; color: #fff; }
-.side-link.on { background: #5b8fd0; color: #fff; font-weight: 600; }
-.side-foot { font-size: 0.74rem; color: #7f93b0; padding: 16px 10px 0; line-height: 1.4; border-top: 1px solid #1d3558; margin-top: 12px; }
+.side-link:hover { background: var(--surface-2); color: var(--text); }
+.side-link.on { background: var(--primary-soft); color: var(--primary); font-weight: 600; }
+.side-foot { font-size: 0.74rem; color: var(--muted); padding: 16px 10px 0; line-height: 1.4; border-top: 1px solid var(--border); margin-top: 12px; }
 
 .main { flex: 1; min-width: 0; }
 .topbar {
@@ -282,8 +283,8 @@ header.app-header .brand::before {
 }
 
 /* Especificidade para o menu lateral vencer a regra genérica de botão */
-.side .side-link:hover:not(:disabled), .side .side-link.on:not(:disabled) { background: #17335a; border-color: transparent; color: #fff; }
-.side .side-link.on:not(:disabled) { background: #5b8fd0; }
+.side .side-link:hover:not(:disabled) { background: var(--surface-2); border-color: transparent; color: var(--text); }
+.side .side-link.on:not(:disabled) { background: var(--primary-soft); border-color: transparent; color: var(--primary); }
 a { color: var(--primary); }
 
 /* Chips de seção dentro de uma aba */
@@ -303,15 +304,16 @@ a { color: var(--primary); }
 
 /* ===== Refinamento visual (moderno) ===== */
 :root { --radius: 14px; --shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 12px rgba(15, 23, 42, 0.04); }
-body { background: #f4f6fa; }
+body { background: var(--bg); }
 .card { box-shadow: var(--shadow); padding: 22px; }
 .kpi { position: relative; overflow: hidden; }
 .kpi::before { content: ""; position: absolute; left: 0; top: 0; right: 0; height: 3px; background: var(--primary); }
 .kpi-value { font-size: 1.85rem; }
-.side { box-shadow: inset -1px 0 0 #17335a; }
 .side-link { transition: background 0.15s, color 0.15s; }
-.topbar { background: rgba(255,255,255,0.92); backdrop-filter: blur(8px); }
+.topbar { background: var(--surface); }
 button, .wa-btn { border-radius: 10px; }
+button.primary { box-shadow: 0 1px 2px rgba(79, 70, 229, 0.25), 0 4px 10px rgba(79, 70, 229, 0.15); }
+button.primary:hover:not(:disabled) { background: #4338ca; border-color: #4338ca; }
 
 /* ===== Celular: menu em faixa horizontal rolável ===== */
 @media (max-width: 860px) {
@@ -319,16 +321,16 @@ button, .wa-btn { border-radius: 10px; }
   .side {
     position: sticky; top: 0; z-index: 20; height: auto; width: 100%; flex: none;
     display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 6px; padding: 10px 12px;
-    background: #0f2540; box-shadow: none; scrollbar-width: none;
+    background: var(--surface); border-bottom: 1px solid var(--border); box-shadow: none; scrollbar-width: none;
   }
   .side::-webkit-scrollbar { display: none; }
   .side-brand, .side-label, .side-foot { display: none; }
   .side-group { display: contents; margin: 0; }
   .side-link {
     flex: 0 0 auto; width: auto; white-space: nowrap; padding: 8px 14px;
-    border-radius: 999px; background: #17335a; color: #d6e2f2; font-size: 0.88rem;
+    border-radius: 999px; background: var(--surface-2); color: var(--text); font-size: 0.88rem;
   }
-  .side-link.on:not(:disabled) { background: #5b8fd0; color: #fff; }
+  .side .side-link.on:not(:disabled) { background: var(--primary); color: var(--primary-ink); }
   .topbar { padding: 14px 16px; position: static; }
   .topbar h1 { font-size: 1.15rem; }
   .topbar .actions { width: 100%; }
